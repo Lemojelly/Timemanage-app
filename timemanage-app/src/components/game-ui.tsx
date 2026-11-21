@@ -17,11 +17,11 @@ export function Icon({ name, size = 22, tint = color.lilac }: { name: IconName; 
   return <Ionicons name={name} size={size} color={typeof tint === 'number' ? color.lilac : tint ?? color.lilac} />;
 }
 
-export function Page({ children }: { children: ReactNode }) {
+export function Page({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={ui.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.scroll}>
-        <View style={ui.content}>{children}</View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.scroll, fill && ui.grow]}>
+        <View style={[ui.content, fill && ui.grow]}>{children}</View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -73,6 +73,11 @@ export function Avatar({ companion, emotion = 'normal', size = 56, locked = fals
           <Icon name={companion.icon} size={size * 0.48} tint={companion.highlight} />}
     </View>
   );
+}
+
+export function CompanionSprite({ companion, emotion = 'normal' }: { companion: Companion; emotion?: Emotion }) {
+  const source = companion.avatar[emotion] ?? companion.avatar.normal;
+  return source ? <Image source={source} style={ui.full} resizeMode="contain" /> : <Avatar companion={companion} size={96} />;
 }
 export function BossPanel() {
   const { game, companion, speech } = useGame();
@@ -198,6 +203,7 @@ export const ui = StyleSheet.create({
   stack: { gap: 9 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   flex: { flex: 1 },
+  grow: { flexGrow: 1 },
   full: { width: '100%', height: '100%' },
   center: { textAlign: 'center' },
   heading: { color: color.text, fontSize: 34, fontWeight: '900', letterSpacing: -1 },

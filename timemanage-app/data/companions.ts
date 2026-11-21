@@ -38,7 +38,7 @@ export const companions: Companion[] = [
     icon: 'color-wand',
     // Пути к PNG. Пример: normal: require('../assets/images/companions/vex.png').
     // Поля normal, happy, surprised отвечают за обычный, довольный и удивлённый портреты.
-    avatar: {},
+    avatar: { normal: require('../assets/images/companions/vex.png') },
     // Цена вербовки в Кристаллах. Первый персонаж доступен с начала игры.
     price: 0,
     // В каждый массив можно вписать 1–20 фраз в кавычках через запятую.
@@ -96,7 +96,7 @@ export const companions: Companion[] = [
     icon: 'flask',
     // Пути к PNG. Пример: normal: require('../assets/images/companions/iskriks.png').
     // Поля normal, happy, surprised отвечают за обычный, довольный и удивлённый портреты.
-    avatar: {},
+    avatar: { normal: require('../assets/images/companions/iskriks.png') },
     // Цена вербовки в Кристаллах. Первый персонаж доступен с начала игры.
     price: 75,
     // В каждый массив можно вписать 1–20 фраз в кавычках через запятую.
@@ -154,7 +154,7 @@ export const companions: Companion[] = [
     icon: 'shield-half',
     // Пути к PNG. Пример: normal: require('../assets/images/companions/mrakoshlyop.png').
     // Поля normal, happy, surprised отвечают за обычный, довольный и удивлённый портреты.
-    avatar: {},
+    avatar: { normal: require('../assets/images/companions/placeholder.png') },
     // Цена вербовки в Кристаллах. Первый персонаж доступен с начала игры.
     price: 150,
     // С этого уровня Босса вербовка доступна бесплатно.
@@ -214,7 +214,7 @@ export const companions: Companion[] = [
     icon: 'game-controller',
     // Пути к PNG. Пример: normal: require('../assets/images/companions/glitch-9.png').
     // Поля normal, happy, surprised отвечают за обычный, довольный и удивлённый портреты.
-    avatar: {},
+    avatar: { normal: require('../assets/images/companions/placeholder.png') },
     // Цена вербовки в Кристаллах. Первый персонаж доступен с начала игры.
     price: 250,
     // С этого уровня Босса вербовка доступна бесплатно.

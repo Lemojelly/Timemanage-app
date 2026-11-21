@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { companions, type Interaction } from '../../data/companions';
-import { Avatar, Button, color, Header, Icon, Page, ui } from '../components/game-ui';
+import { Avatar, Button, color, CompanionSprite, Header, Icon, Page, ui } from '../components/game-ui';
 import { allianceFor, interactions, maxLoyalty, recruitPrice } from '../game/model';
 import { useGame } from '../game/use-game';
 
@@ -11,6 +11,7 @@ const sections = [
   { id: 'council', label: 'Совет злодеев' },
 ] as const;
 const actions = Object.keys(interactions) as Interaction[];
+const shortLabels: Record<Interaction, string> = { coffee: 'Кофе', scheme: 'План', artifact: 'Артефакт', praise: 'Похвала' };
 
 export default function LairScreen() {
   const { game, companion, speech, selectCompanion, interact } = useGame();
@@ -23,7 +24,7 @@ export default function LairScreen() {
   const canAffordInteraction = actions.some(action => game.coins >= interactions[action].price);
 
   return (
-    <Page>
+    <Page fill={section === 'active'}>
       <View style={ui.between}>
         <Header title="Логово" />
         <View style={[ui.row, styles.balance]}>
@@ -46,33 +47,32 @@ export default function LairScreen() {
       </View>
 
       {section === 'active' ? <>
-        <View style={[ui.card, styles.hero, { borderColor: companion.accent }]}>
-          <View style={[styles.portrait, { backgroundColor: companion.accent + '20' }]}>
-            <Avatar companion={companion} emotion={speech?.emotion} size={112} />
-          </View>
-          <Text accessibilityRole="header" style={[ui.rank, ui.center]}>{companion.name}</Text>
-          <Text style={[ui.badge, ui.center, { color: companion.highlight }]}>{companion.title}</Text>
-          <View style={[styles.quote, { borderLeftColor: companion.accent }]}>
-            <Icon name="chatbubble-ellipses-outline" tint={companion.highlight} size={19} />
-            <Text accessibilityLiveRegion="polite" style={[ui.body, ui.flex]}>{speech?.line ?? '…'}</Text>
-          </View>
+        <View style={styles.identity}>
+          <Text accessibilityRole="header" style={ui.rank}>{companion.name}</Text>
+          <Text style={[ui.badge, { color: companion.highlight }]}>{companion.title}</Text>
           <View style={styles.loyalty}>
             <View style={ui.between}>
-              <Text style={ui.badge}>ЛОЯЛЬНОСТЬ</Text>
+              <Text style={[ui.muted, ui.flex]} accessibilityLiveRegion="polite">Лояльность · {alliance.current.title}</Text>
               <Text style={[ui.badge, { color: companion.highlight }]}>{points} / {maxLoyalty}</Text>
             </View>
-            <Text style={ui.title} accessibilityLiveRegion="polite">{alliance.current.title}</Text>
             <View style={ui.track} accessibilityRole="progressbar" accessibilityLabel="Лояльность"
               accessibilityValue={{ min: 0, max: maxLoyalty, now: points }}>
               <View style={[ui.bar, { backgroundColor: companion.highlight, width: `${points}%` }]} />
             </View>
-            {alliance.next && <Text style={ui.muted}>Следующая ступень · {alliance.next.points} очков</Text>}
           </View>
         </View>
 
-        <Text accessibilityRole="header" style={ui.title}>Взаимодействия</Text>
+        <View style={styles.stage}>
+          <View style={styles.portrait}><CompanionSprite companion={companion} emotion={speech?.emotion} /></View>
+          <View style={[styles.quote, { borderColor: companion.accent }]}>
+            <View style={[styles.tail, { borderColor: companion.accent }]} />
+            <Text accessibilityLiveRegion="polite" style={ui.body}>{speech?.line ?? '…'}</Text>
+          </View>
+        </View>
+
         {!full && !canAffordInteraction && <Text style={ui.muted}>Кристаллы начисляются за выполненные планы и ритуалы.</Text>}
         {full && <Text style={ui.muted}>Достигнута максимальная лояльность.</Text>}
+        <View style={[ui.card, styles.actions]}>
         {actions.map(action => {
           const { label, icon, price, points: bonus } = interactions[action];
           const disabled = full || game.coins < price;
@@ -81,21 +81,19 @@ export default function LairScreen() {
             <Pressable key={action} accessibilityRole="button" accessibilityState={{ disabled }}
               accessibilityLabel={`${label}. Цена: ${price} Кристаллов. Лояльность: плюс ${gain}`}
               disabled={disabled} onPress={() => interact(companion.id, action)}
-              style={({ pressed }) => [ui.card, styles.action, (pressed || disabled) && ui.pressed]}>
+              style={({ pressed }) => [styles.action, (pressed || disabled) && ui.pressed]}>
               <View style={[styles.actionIcon, { backgroundColor: companion.accent + '22' }]}>
                 <Icon name={icon} tint={companion.highlight} />
               </View>
-              <View style={ui.flex}>
-                <Text style={ui.title}>{label}</Text>
-                <Text style={ui.muted}>+{gain} к лояльности</Text>
-              </View>
-              <View style={ui.row}>
-                <Icon name="diamond-outline" tint={color.lime} size={16} />
+              <Text style={[ui.muted, ui.center]}>{shortLabels[action]}</Text>
+              <View style={styles.price}>
+                <Icon name="diamond-outline" tint={color.lime} size={12} />
                 <Text style={ui.reward}>{price}</Text>
               </View>
             </Pressable>
           );
         })}
+        </View>
       </> : companions.map(item => {
         const active = item.id === companion.id;
         const unlocked = game.unlocked.includes(item.id);
@@ -104,7 +102,7 @@ export default function LairScreen() {
         return (
           <View key={item.id} style={[ui.card, ui.panel, { borderTopColor: item.accent }]}>
             <View style={ui.row}>
-              <Avatar companion={item} locked={!unlocked} size={58} />
+              <Avatar companion={item} size={58} />
               <View style={[ui.flex, styles.identity]}>
                 <Text style={ui.title}>{item.name}</Text>
                 <Text style={[ui.muted, { color: item.highlight }]}>{item.title}</Text>
@@ -136,12 +134,16 @@ const styles = StyleSheet.create({
   balance: { backgroundColor: color.card, borderRadius: 20, paddingHorizontal: 11, paddingVertical: 9, gap: 6 },
   tabs: { flexDirection: 'row', borderRadius: 15, backgroundColor: color.inset, padding: 4, gap: 4 },
   tab: { flex: 1, justifyContent: 'center', minHeight: 46, padding: 8, borderRadius: 11, borderWidth: 1, borderColor: 'transparent' },
-  hero: { padding: 16, alignItems: 'center', gap: 10 },
-  portrait: { borderRadius: 28, padding: 9, marginBottom: 3 },
-  quote: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12,
-    borderLeftWidth: 3, padding: 12, backgroundColor: color.inset },
-  loyalty: { alignSelf: 'stretch', gap: 8, marginTop: 5 },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, minHeight: 66 },
-  actionIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stage: { flexGrow: 1, minHeight: 260, justifyContent: 'flex-start', paddingVertical: 12 },
+  portrait: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '75%', alignItems: 'center', justifyContent: 'center' },
+  quote: { alignSelf: 'flex-start', width: '40%', maxWidth: 190, minHeight: 50, justifyContent: 'center',
+    borderWidth: 1, borderRadius: 16, padding: 10, backgroundColor: color.card, marginTop: 21 },
+  tail: { position: 'absolute', right: -5, bottom: 10, width: 9, height: 9, borderTopWidth: 1, borderRightWidth: 1,
+    transform: [{ rotate: '45deg' }], backgroundColor: color.card },
+  loyalty: { gap: 6, marginTop: 7 },
+  actions: { flexDirection: 'row', paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
+  action: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: 4, paddingVertical: 3 },
+  actionIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   identity: { gap: 4 },
 });

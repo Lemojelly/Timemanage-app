@@ -29,6 +29,7 @@ function Navigation() {
       }}>
         <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ color, size }) => <Icon name="calendar-outline" tint={color} size={size} /> }} />
         <Tabs.Screen name="rituals" options={{ title: 'Ритуалы', tabBarIcon: ({ color, size }) => <Icon name="flame-outline" tint={color} size={size} /> }} />
+        <Tabs.Screen name="focus" options={{ title: 'Режим заговора', tabBarLabel: 'Заговор', tabBarIcon: ({ color, size }) => <Icon name="timer-outline" tint={color} size={size} /> }} />
         <Tabs.Screen name="lair" options={{ title: 'Логово', tabBarIcon: ({ color, size }) => <Icon name="skull-outline" tint={color} size={size} /> }} />
       </Tabs>
       <FeedbackOverlay />

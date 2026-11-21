@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
-import { ActiveFocus, FocusPicker } from '../components/focus-panel';
 import { BossPanel, Button, Checkbox, Chip, color, Field, Header, Icon, IconButton, Page, Sheet, ui } from '../components/game-ui';
 import { ReminderSettings } from '../components/reminder-settings';
 import { categories, dayOffset, days, difficulties, newId, type Plan, timePattern, weekFor } from '../game/model';
@@ -65,8 +64,6 @@ export default function PlansScreen() {
   const [selected, setSelected] = useState<string>();
   const [editor, setEditor] = useState<{ plan: Plan; existing: boolean }>();
   const [settings, setSettings] = useState(false);
-  const [focusPicker, setFocusPicker] = useState(false);
-  const focus = game?.focus;
   const critical = game?.projects.filter(project => criticalProject(project, now))
     .sort((a, b) => deadlineAt(a) - deadlineAt(b))[0];
   const date = selected ?? today;
@@ -94,8 +91,6 @@ export default function PlansScreen() {
       </View>
       <BossPanel />
       {critical && <CriticalMessage key={`${companion.id}:${critical.id}`} title={critical.title} />}
-      {focus ? <ActiveFocus key={`${focus.id}:${companion.id}`} focus={focus} companion={companion} />
-        : <Button label="Режим заговора" secondary onPress={() => setFocusPicker(true)} />}
       <View style={ui.stack}>
         <View style={ui.between}>
           <IconButton name="chevron-back" label="Предыдущая неделя" onPress={() => setSelected(dayOffset(date, -7))} />
@@ -136,7 +131,6 @@ export default function PlansScreen() {
       ))}
       {editor && <PlanEditor plan={editor.plan} existing={editor.existing} onClose={() => setEditor(undefined)} />}
       {settings && <ReminderSettings close={() => setSettings(false)} />}
-      {focusPicker && <FocusPicker close={() => setFocusPicker(false)} />}
     </Page>
   );
 }
