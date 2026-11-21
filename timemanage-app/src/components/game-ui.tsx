@@ -5,7 +5,7 @@ import { Animated, type ColorValue, Image, KeyboardAvoidingView, Modal, Platform
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
-import type { Companion, Emotion } from '../../data/companions';
+import type { AvatarVariant, Companion, Emotion } from '../../data/companions';
 import { levelFor, rankFor, xpPerLevel } from '../game/model';
 import { useGame } from '../game/use-game';
 
@@ -134,10 +134,10 @@ export function Checkbox({ checked, label, onPress }: { checked: boolean; label:
     </PixelPressable>
   );
 }
-export function Avatar({ companion, emotion = 'normal', size = 56, locked = false }: {
-  companion: Companion; emotion?: Emotion; size?: number; locked?: boolean;
+export function Avatar({ companion, emotion = 'normal', variant, size = 56, locked = false }: {
+  companion: Companion; emotion?: Emotion; variant?: AvatarVariant; size?: number; locked?: boolean;
 }) {
-  const source = companion.avatar[emotion] ?? companion.avatar.normal;
+  const source = (variant ? companion.avatar[variant] : undefined) ?? companion.avatar[emotion] ?? companion.avatar.normal;
   return (
     <View style={[ui.avatar, { width: size, height: size, borderColor: locked ? color.line : companion.accent,
       boxShadow: locked ? undefined : `0px 0px 10px ${companion.accent}44` }]}>
@@ -148,8 +148,10 @@ export function Avatar({ companion, emotion = 'normal', size = 56, locked = fals
   );
 }
 
-export function CompanionSprite({ companion, emotion = 'normal' }: { companion: Companion; emotion?: Emotion }) {
-  const source = companion.avatar[emotion] ?? companion.avatar.normal;
+export function CompanionSprite({ companion, emotion = 'normal', variant }: {
+  companion: Companion; emotion?: Emotion; variant?: AvatarVariant;
+}) {
+  const source = (variant ? companion.avatar[variant] : undefined) ?? companion.avatar[emotion] ?? companion.avatar.normal;
   return source ? <Image source={source} style={ui.full} resizeMode="contain" /> : <Avatar companion={companion} size={96} />;
 }
 export function BossPanel({ onOpenDossier }: { onOpenDossier: () => void }) {
@@ -187,7 +189,7 @@ export function BossPanel({ onOpenDossier }: { onOpenDossier: () => void }) {
       <View style={ui.row}>
         <PixelPressable accessibilityRole="button" accessibilityLabel={`Открыть досье: ${companion.name}`}
           onPress={onOpenDossier}>
-          <Avatar companion={companion} emotion={speech?.emotion} />
+          <Avatar companion={companion} emotion={speech?.emotion} variant="plans" />
         </PixelPressable>
         <CommsBubble tint={companion.accent}>
           <Text style={[ui.badge, { color: companion.highlight }]}>{companion.name}</Text>

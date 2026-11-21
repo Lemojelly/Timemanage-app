@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 export type Emotion = 'normal' | 'happy' | 'surprised';
+export type AvatarVariant = 'focus' | 'plans' | 'pet';
 export type Interaction = 'coffee' | 'scheme' | 'artifact' | 'praise';
 export type Situation = Interaction | 'greeting' | 'task' | 'ritual' | 'rank' | 'empty' | 'deadline' | 'recruit'
   | 'critical' | 'reminderTitle' | 'reminder' | 'focus' | 'focusDone' | 'tap' | 'pet' | 'focusNudge' | 'stage' | 'jackpot' | 'overdue' | 'ritualTip' | 'projectTip';
@@ -14,7 +15,7 @@ export type Companion = {
   accent: string;
   highlight: string;
   icon: 'color-wand' | 'flask' | 'shield-half' | 'game-controller';
-  avatar: Partial<Record<Emotion, ImageSourcePropType>>;
+  avatar: Partial<Record<Emotion | AvatarVariant, ImageSourcePropType>>;
   price: number;
   freeAtLevel?: number;
   lines: Record<Situation, string[]>;
@@ -132,7 +133,13 @@ export const companions: Companion[] = [
     icon: 'flask',
     // Пути к PNG. Пример: normal: require('../assets/images/companions/iskriks.png').
     // Поля normal, happy, surprised отвечают за обычный, довольный и удивлённый портреты.
-    avatar: { normal: require('../assets/images/companions/iskriks.png') },
+    avatar: {
+      normal: require('../assets/images/companions/iskriks.png'),
+      // Спринт активен, основной портрет в «Планах», реакция на поглаживание.
+      focus: require('../assets/images/companions/iskriks-focus.png'),
+      plans: require('../assets/images/companions/iskriks-plans.png'),
+      pet: require('../assets/images/companions/iskriks-pet.png'),
+    },
     // Цена вербовки в Кристаллах. Первый персонаж доступен с начала игры.
     price: 75,
     // В каждый массив можно вписать 1–20 фраз в кавычках через запятую.

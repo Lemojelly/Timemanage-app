@@ -126,7 +126,8 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
         <Pressable accessibilityRole="button" accessibilityLabel={`Позвать персонажа ${companion.name}`}
           onPress={() => { if (Date.now() - dragEnd.current > 250) reactTo('tap'); }} style={styles.pet}>
           <Animated.View style={[ui.full, styles.center, { transform: [{ translateY: float }, { translateY: bounce }] }]}>
-            <CompanionSprite companion={companion} emotion={reaction?.pet ? 'happy' : emotion} />
+            <CompanionSprite companion={companion} emotion={reaction?.pet ? 'happy' : emotion}
+              variant={reaction?.pet ? 'pet' : focusing ? 'focus' : undefined} />
           </Animated.View>
         </Pressable>
       </GestureDetector>
