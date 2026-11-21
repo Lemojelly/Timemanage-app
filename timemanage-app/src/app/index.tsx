@@ -1,5 +1,6 @@
+import { PixelPressable } from '../components/pixel-pressable';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
 import { BossPanel, Button, Checkbox, Chip, color, Field, Header, Icon, IconButton, Page, Sheet, ui } from '../components/game-ui';
@@ -99,13 +100,13 @@ export default function PlansScreen() {
         </View>
         <View style={styles.week}>
           {week.map((day, index) => (
-            <Pressable key={day} accessibilityRole="button" accessibilityLabel={`${days[index]}, ${day}${day === today ? ', сегодня' : ''}`}
+            <PixelPressable key={day} accessibilityRole="button" accessibilityLabel={`${days[index]}, ${day}${day === today ? ', сегодня' : ''}`}
               accessibilityState={{ selected: day === date }} onPress={() => setSelected(day === today ? undefined : day)}
               style={[styles.day, day === today && { borderColor: companion.accent },
                 day === date && { backgroundColor: companion.accent, borderColor: companion.accent }]}>
               <Text style={[ui.muted, day === date && ui.selectedText]}>{days[index]}</Text>
               <Text style={[ui.title, day === date && ui.selectedText]}>{Number(day.slice(-2))}</Text>
-            </Pressable>
+            </PixelPressable>
           ))}
         </View>
       </View>
@@ -120,12 +121,12 @@ export default function PlansScreen() {
       </View>}
       {plans.map(plan => (
         <View key={plan.id} style={[ui.card, styles.plan]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Изменить операцию: ${plan.title}`}
+          <PixelPressable accessibilityRole="button" accessibilityLabel={`Изменить операцию: ${plan.title}`}
             onPress={() => setEditor({ existing: true, plan })} style={({ pressed }) => [styles.details, pressed && ui.pressed]}>
             <Text style={ui.badge}>{plan.start} — {plan.end}</Text>
             <Text style={ui.title}>{plan.title}</Text>
             <Text style={ui.muted}>{plan.category} · {difficulties[plan.difficulty].label}</Text>
-          </Pressable>
+          </PixelPressable>
           <Checkbox checked={Boolean(plan.completed)} label={plan.title} onPress={() => togglePlan(plan.id)} />
         </View>
       ))}
@@ -149,8 +150,8 @@ function CriticalMessage({ title }: { title: string }) {
 
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 4 },
-  day: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 10,
-    borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
+  day: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2,
+    borderWidth: 2, borderBottomWidth: 4, borderColor: color.line, backgroundColor: color.card },
   plan: { flexDirection: 'row', alignItems: 'center', paddingRight: 12, gap: 4 },
   details: { flex: 1, padding: 13, gap: 5 },
   empty: { alignItems: 'center', padding: 20, gap: 12 },

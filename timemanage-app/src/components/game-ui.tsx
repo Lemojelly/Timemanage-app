@@ -1,6 +1,7 @@
+import { PixelPressable } from './pixel-pressable';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, type ColorValue, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Animated, type ColorValue, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Companion, Emotion } from '../../data/companions';
@@ -8,7 +9,7 @@ import { levelFor, rankFor, xpPerLevel } from '../game/model';
 import { useGame } from '../game/use-game';
 
 export const color = {
-  bg: '#120E1A', card: '#1D162B', inset: '#171120', line: '#3C2D50',
+  bg: '#120E1A', card: '#1D162B', inset: '#171120', line: '#503B66', trim: '#78658E',
   purple: '#9D6BFF', lilac: '#C7AAFF', lime: '#B4F03C', pink: '#FF4D8D',
   text: '#F7F1FF', muted: '#BAABC9',
 };
@@ -29,7 +30,10 @@ export function Page({ children, fill = false }: { children: ReactNode; fill?: b
 export function Header({ title, action, label, accent }: { title: string; action?: () => void; label?: string; accent?: string }) {
   return (
     <View style={ui.between}>
-      <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
+      <View style={ui.headerTitle}>
+        <View accessible={false} style={ui.headerMark}><View style={ui.headerCore} /></View>
+        <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
+      </View>
       {action && <IconButton name="add" label={label ?? 'Добавить'} onPress={action} primary accent={accent} />}
     </View>
   );
@@ -38,28 +42,28 @@ export function IconButton({ name, label, onPress, primary = false, accent = col
   name: IconName; label: string; onPress: () => void; primary?: boolean; accent?: string;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    <PixelPressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       style={({ pressed }) => [ui.iconButton, primary && { backgroundColor: accent }, pressed && ui.pressed]}>
       <Icon name={name} tint={primary ? color.bg : color.lilac} />
-    </Pressable>
+    </PixelPressable>
   );
 }
 export function Button({ label, onPress, secondary = false, disabled = false, accent = color.purple }: {
   label: string; onPress: () => void; secondary?: boolean; disabled?: boolean; accent?: string;
 }) {
   return (
-    <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
+    <PixelPressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
       style={({ pressed }) => [ui.button, secondary ? ui.secondary : { backgroundColor: accent }, (pressed || disabled) && ui.pressed]}>
       <Text style={[ui.buttonText, secondary && ui.title]}>{label}</Text>
-    </Pressable>
+    </PixelPressable>
   );
 }
 export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress}
+    <PixelPressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress}
       style={[ui.iconButton, checked && ui.earned]}>
-      <Icon name={checked ? 'checkmark' : 'ellipse-outline'} tint={checked ? color.bg : color.lilac} />
-    </Pressable>
+      <Icon name={checked ? 'checkmark' : 'square-outline'} tint={checked ? color.bg : color.lilac} />
+    </PixelPressable>
   );
 }
 export function Avatar({ companion, emotion = 'normal', size = 56, locked = false }: {
@@ -154,10 +158,10 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
 }
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
+    <PixelPressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
       style={[ui.chip, selected && ui.selected]}>
       <Text style={[ui.body, selected && ui.selectedText]}>{label}</Text>
-    </Pressable>
+    </PixelPressable>
   );
 }
 export function FeedbackOverlay() {
@@ -206,35 +210,41 @@ export const ui = StyleSheet.create({
   grow: { flexGrow: 1 },
   full: { width: '100%', height: '100%' },
   center: { textAlign: 'center' },
-  heading: { color: color.text, fontSize: 34, fontWeight: '900', letterSpacing: -1 },
-  rank: { color: color.text, fontSize: 23, fontWeight: '800' },
+  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  headerMark: { width: 16, height: 16, borderWidth: 2, borderColor: color.purple, transform: [{ rotate: '45deg' }],
+    justifyContent: 'center', alignItems: 'center', marginHorizontal: 3 },
+  headerCore: { width: 6, height: 6, backgroundColor: color.lime },
+  heading: { color: color.text, fontFamily: 'BossPixel', fontSize: 17, lineHeight: 27, flexShrink: 1 },
+  rank: { color: color.text, fontFamily: 'BossPixel', fontSize: 14, lineHeight: 23 },
   title: { color: color.text, fontSize: 16, fontWeight: '700' },
   body: { color: color.text, fontSize: 14 },
   muted: { color: color.muted, fontSize: 13 },
-  badge: { color: color.lilac, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  badge: { color: color.lilac, fontFamily: 'BossPixel', fontSize: 9, lineHeight: 16 },
   reward: { color: color.lime, fontSize: 13, fontWeight: '800' },
   error: { color: color.pink, fontSize: 14 },
-  card: { backgroundColor: color.card, borderColor: color.line, borderWidth: 1, borderRadius: 18 },
+  card: { backgroundColor: color.card, borderColor: color.line, borderTopColor: color.trim, borderWidth: 2, borderBottomWidth: 4 },
   panel: { padding: 16, gap: 10, borderTopColor: color.purple },
-  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.inset },
-  button: { minHeight: 44, paddingHorizontal: 13, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderColor: color.line, backgroundColor: color.inset },
+  button: { minHeight: 44, paddingHorizontal: 13, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderColor: color.trim },
   buttonText: { color: color.bg, fontSize: 15, fontWeight: '800', textAlign: 'center' },
-  secondary: { backgroundColor: color.inset, borderWidth: 1, borderColor: color.line },
+  secondary: { backgroundColor: color.inset },
   earned: { backgroundColor: color.lime },
   pressed: { opacity: 0.65 },
-  track: { height: 8, borderRadius: 4, backgroundColor: color.inset, overflow: 'hidden' },
+  track: { height: 11, borderWidth: 2, borderColor: color.line, backgroundColor: color.inset, overflow: 'hidden' },
   bar: { height: '100%', backgroundColor: color.purple },
-  avatar: { borderWidth: 1, borderRadius: 17, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: color.inset },
-  bubble: { flex: 1, gap: 4, padding: 10, backgroundColor: color.inset, borderRadius: 10, borderLeftWidth: 3 },
+  avatar: { borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: color.inset },
+  bubble: { flex: 1, gap: 4, padding: 10, backgroundColor: color.inset, borderWidth: 2, borderColor: color.line, borderLeftWidth: 4 },
   scrim: { flex: 1, backgroundColor: '#090611CC' },
   sheetSafe: { flex: 1 },
   sheetScroll: { flexGrow: 1, justifyContent: 'center', padding: 16 },
   sheet: { alignSelf: 'center', width: '100%', maxWidth: 500, padding: 16, gap: 14 },
   field: { flex: 1, gap: 5 },
-  input: { color: color.text, backgroundColor: color.inset, borderColor: color.line, borderWidth: 1, borderRadius: 10, minHeight: 46, padding: 10, fontSize: 16 },
-  chip: { paddingHorizontal: 10, paddingVertical: 8, borderWidth: 1, borderColor: color.line, borderRadius: 10, backgroundColor: color.inset },
+  input: { color: color.text, backgroundColor: color.inset, borderColor: color.line, borderWidth: 2, minHeight: 46, padding: 10, fontSize: 16 },
+  chip: { paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderColor: color.line, backgroundColor: color.inset },
   selected: { backgroundColor: color.purple, borderColor: color.purple },
   selectedText: { color: color.bg, fontWeight: '800' },
   toast: { position: 'absolute', bottom: 88, alignSelf: 'center', padding: 12, gap: 5, maxWidth: '90%' },
+  tabFace: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 3 },
+  tabLabel: { fontFamily: 'BossPixel', fontSize: 8, lineHeight: 14 },
   celebration: { alignItems: 'center', gap: 10, paddingVertical: 10 },
 });

@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 
 import { companions, type Emotion, type Interaction, pickLine, type Situation } from '../../data/companions';
 import { activateCompanion, applyInteraction, dateKey, difficulties, type Game, initialGame, levelFor, newId, type Plan, restoreCompanions, type Reward, type Ritual, ritualReward } from './model';
-import { focusReward, type FocusMinutes, type Project, projectProgress, toggleStage } from './operations';
+import { focusDuration, focusReward, type FocusSettings, type Project, projectProgress, toggleStage, validFocus } from './operations';
 import { useReminders } from './reminders';
 
 
@@ -109,7 +109,7 @@ function useGameController() {
   const finishFocus = useCallback(() => {
     const state = current.current;
     if (!state?.focus || state.focus.endsAt > Date.now()) return;
-    reward({ ...state, focus: undefined }, focusReward(state.focus.minutes), false, 'Спринт концентрации', 'focusDone');
+    reward({ ...state, focus: undefined }, focusReward(state.focus), false, 'Спринт концентрации', 'focusDone');
   }, [reward]);
 
   const focusEnd = game?.focus?.endsAt;
@@ -126,10 +126,10 @@ function useGameController() {
       const state = current.current;
       if (state) commit({ ...state, reminders: enabled });
     },
-    startFocus(minutes: FocusMinutes) {
+    startFocus(settings: FocusSettings) {
       const state = current.current;
-      if (!state || state.focus) return;
-      commit({ ...state, focus: { id: newId(), endsAt: Date.now() + minutes * 60000, minutes } });
+      if (!state || state.focus || !validFocus(settings)) return;
+      commit({ ...state, focus: { ...settings, id: newId(), endsAt: Date.now() + focusDuration(settings) } });
     },
     cancelFocus() {
       const state = current.current;

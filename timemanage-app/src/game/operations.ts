@@ -10,11 +10,35 @@ export type Project = {
 export const stageReward = { xp: 35, coins: 15 };
 export const jackpot = { xp: 150, coins: 75 };
 export const focusMinutes = [15, 25, 45] as const;
-export type FocusMinutes = typeof focusMinutes[number];
-export type Focus = { id: string; endsAt: number; minutes: FocusMinutes };
+export const focusLimits = { work: 180, rest: 60, rounds: 12 };
+export type FocusSettings = { minutes: number; interval?: { restMinutes: number; rounds: number } };
+export type Focus = FocusSettings & { id: string; endsAt: number };
 
-export function focusReward(minutes: FocusMinutes): Reward {
-  return { xp: minutes * 2, coins: minutes };
+export function validFocus({ minutes, interval }: FocusSettings) {
+  const inRange = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
+  return inRange(minutes, 1, focusLimits.work) && (!interval ||
+    (inRange(interval.restMinutes, 1, focusLimits.rest) && inRange(interval.rounds, 2, focusLimits.rounds)));
+}
+
+export function focusDuration({ minutes, interval }: FocusSettings) {
+  return (minutes * (interval?.rounds ?? 1) + (interval ? interval.restMinutes * (interval.rounds - 1) : 0)) * 60000;
+}
+
+export function focusPhase(focus: Focus, now: number) {
+  const work = focus.minutes * 60000;
+  const rest = (focus.interval?.restMinutes ?? 0) * 60000;
+  const rounds = focus.interval?.rounds ?? 1;
+  const elapsed = Math.min(focusDuration(focus), Math.max(0, now - focus.endsAt + focusDuration(focus)));
+  const round = Math.min(rounds - 1, Math.floor(elapsed / (work + rest)));
+  const within = elapsed - round * (work + rest);
+  const resting = round < rounds - 1 && within >= work;
+  const remaining = Math.max(0, (resting ? work + rest : work) - within);
+  return { resting, round: round + 1, rounds, seconds: Math.ceil(remaining / 1000) };
+}
+
+export function focusReward({ minutes, interval }: FocusSettings): Reward {
+  const work = minutes * (interval?.rounds ?? 1);
+  return { xp: work * 2, coins: work };
 }
 
 export function validDate(value: string) {

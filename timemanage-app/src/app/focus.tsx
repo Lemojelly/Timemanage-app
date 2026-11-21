@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 
 import { type Companion, pickLine } from '../../data/companions';
-import { Button, Chip, CompanionSprite, Header, Page, Sheet, ui } from '../components/game-ui';
-import { type Focus, type FocusMinutes, focusMinutes, focusReward } from '../game/operations';
+import { Button, Chip, Field, Header, Page, Sheet, ui } from '../components/game-ui';
+import { CompanionScene } from '../components/lair-scene';
+import { type Focus, focusDuration, focusLimits, focusMinutes, focusPhase, focusReward, validFocus } from '../game/operations';
 import { useGame } from '../game/use-game';
+
+const focusBackground = require('../../assets/images/companions/observatory.png');
 
 function formatClock(seconds: number) {
   return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');
@@ -19,8 +22,15 @@ function Countdown({ focus, accent }: { focus: Focus; accent: string }) {
     return () => { clearInterval(tick); subscription.remove(); };
   }, []);
 
-  const seconds = Math.max(0, Math.ceil((focus.endsAt - now) / 1000));
-  return <Text style={[styles.clock, { color: accent }]}>{formatClock(seconds)}</Text>;
+  const phase = focusPhase(focus, now);
+  return (
+    <View>
+      <Text accessibilityLiveRegion="polite" style={[ui.badge, ui.center, { color: accent }]}>
+        {focus.interval ? `${phase.resting ? 'Перерыв' : 'Работа'} · Раунд ${phase.round} из ${phase.rounds}` : 'Спринт идёт'}
+      </Text>
+      <Text style={[styles.clock, { color: accent }]}>{formatClock(phase.seconds)}</Text>
+    </View>
+  );
 }
 
 function FocusCompanion({ companion, running }: { companion: Companion; running: boolean }) {
@@ -32,39 +42,56 @@ function FocusCompanion({ companion, running }: { companion: Companion; running:
   }, [companion, running]);
 
   return (
-    <View style={styles.stage}>
-      <View style={[styles.glow, { backgroundColor: companion.accent + '14', borderColor: companion.accent + '38' }]} />
-      <View style={styles.sprite}><CompanionSprite companion={companion} /></View>
+    <View style={ui.stack}>
+      <CompanionScene companion={companion} line={running ? line : undefined} background={focusBackground} compact />
       <Text style={[ui.badge, ui.center, { color: companion.highlight }]}>{companion.name}</Text>
-      {running && <Text accessibilityLiveRegion="polite" style={[ui.body, ui.center]}>{line}</Text>}
     </View>
   );
 }
 
 export default function FocusScreen() {
   const { game, companion, startFocus, cancelFocus } = useGame();
-  const [minutes, setMinutes] = useState<FocusMinutes>(25);
+  const [work, setWork] = useState('25');
+  const [rest, setRest] = useState('5');
+  const [rounds, setRounds] = useState('4');
+  const [interval, setIntervalMode] = useState(false);
   const [confirm, setConfirm] = useState<string>();
   const focus = game?.focus;
-  const bonus = focusReward(focus?.minutes ?? minutes);
+  const settings = { minutes: Number(work), interval: interval ? { restMinutes: Number(rest), rounds: Number(rounds) } : undefined };
+  const valid = validFocus(settings);
+  const bonus = focusReward(focus ?? settings);
 
   return (
     <Page fill>
       <Header title="Режим заговора" />
       <FocusCompanion key={companion.id} companion={companion} running={Boolean(focus)} />
-      <View style={styles.controls}>
+      <View style={[ui.card, ui.panel, styles.controls]}>
         {focus ? <Countdown key={focus.id} focus={focus} accent={companion.highlight} /> :
-          <Text style={[styles.clock, { color: companion.highlight }]}>{formatClock(minutes * 60)}</Text>}
-        {!focus && <View style={styles.presets}>
-          {focusMinutes.map(preset => <Chip key={preset} label={`${preset} мин`} selected={preset === minutes}
-            onPress={() => setMinutes(preset)} />)}
-        </View>}
-        <Text style={[ui.reward, ui.center]}>За спринт · +{bonus.xp} XP · +{bonus.coins} Кристаллов</Text>
+          <Text style={[styles.clock, { color: companion.highlight }]}>{valid ? formatClock(settings.minutes * 60) : '—:—'}</Text>}
+        {!focus && <>
+          <View style={styles.presets}>
+            <Chip label="Один спринт" selected={!interval} onPress={() => setIntervalMode(false)} />
+            <Chip label="Интервалы" selected={interval} onPress={() => setIntervalMode(true)} />
+          </View>
+          <View style={styles.presets}>
+            {focusMinutes.map(preset => <Chip key={preset} label={`${preset} мин`} selected={String(preset) === work}
+              onPress={() => setWork(String(preset))} />)}
+          </View>
+          <Field label="Работа, мин" keyboardType="number-pad" maxLength={3} value={work} onChangeText={setWork} />
+          {interval && <View style={ui.row}>
+            <Field label="Перерыв, мин" keyboardType="number-pad" maxLength={2} value={rest} onChangeText={setRest} />
+            <Field label="Раунды" keyboardType="number-pad" maxLength={2} value={rounds} onChangeText={setRounds} />
+          </View>}
+          {!valid && <Text style={ui.error}>Работа 1–{focusLimits.work} мин{interval ? `, перерыв 1–${focusLimits.rest} мин, раунды 2–${focusLimits.rounds}` : ''}.</Text>}
+          {valid && interval && <Text style={[ui.muted, ui.center]}>Вместе с перерывами · {focusDuration(settings) / 60000} мин</Text>}
+        </>}
+        {(focus || valid) && <Text style={[ui.reward, ui.center]}>За завершение · +{bonus.xp} XP · +{bonus.coins} Кристаллов</Text>}
         {focus ? <Button label="Прервать спринт" onPress={() => setConfirm(focus.id)} secondary />
-          : <Button label="Начать спринт" onPress={() => startFocus(minutes)} accent={companion.accent} />}
+          : <Button label={interval ? 'Начать интервалы' : 'Начать спринт'} disabled={!valid}
+              onPress={() => startFocus(settings)} accent={companion.accent} />}
       </View>
       {focus && confirm === focus.id && <Sheet title="Прервать спринт?" onClose={() => setConfirm(undefined)}>
-        <Text style={ui.body}>Бонус начисляется за полный спринт.</Text>
+        <Text style={ui.body}>Бонус начисляется после завершения {focus.interval ? 'всех раундов' : 'спринта'}.</Text>
         <Button label="Прервать" onPress={() => { setConfirm(undefined); cancelFocus(); }} />
         <Button label="Продолжить спринт" secondary onPress={() => setConfirm(undefined)} />
       </Sheet>}
@@ -73,10 +100,7 @@ export default function FocusScreen() {
 }
 
 const styles = StyleSheet.create({
-  stage: { flexGrow: 1, minHeight: 240, justifyContent: 'center', alignItems: 'center', paddingBottom: 12, gap: 5 },
-  sprite: { width: 245, height: 230, maxWidth: '100%', alignItems: 'center', justifyContent: 'center' },
-  glow: { position: 'absolute', width: 190, height: 190, top: '45%', marginTop: -95, borderWidth: 1, borderRadius: 95 },
   controls: { gap: 12 },
-  clock: { fontVariant: ['tabular-nums'], fontSize: 64, fontWeight: '900', textAlign: 'center' },
+  clock: { fontFamily: 'BossPixel', fontSize: 40, lineHeight: 52, textAlign: 'center' },
   presets: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
 });

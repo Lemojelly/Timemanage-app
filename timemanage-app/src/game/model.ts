@@ -74,14 +74,19 @@ export function activateCompanion(game: Game, companion: Companion) {
 }
 
 export function applyInteraction(game: Game, id: string, action: Interaction) {
-  const { price, points } = interactions[action];
+  const { points } = interactions[action];
   const current = game.loyalty[id] ?? 0;
-  if (game.active !== id || !game.unlocked.includes(id) || game.coins < price || current >= maxLoyalty) return;
+  const price = interactionPrice(current, action);
+  if (game.active !== id || !game.unlocked.includes(id) || (price > 0 && game.coins < price)) return;
   return {
     ...game,
     coins: game.coins - price,
     loyalty: { ...game.loyalty, [id]: Math.min(maxLoyalty, current + points) },
   };
+}
+
+export function interactionPrice(loyalty: number, action: Interaction) {
+  return loyalty >= maxLoyalty ? 0 : interactions[action].price;
 }
 
 const previousIds: Record<string, string> = { curator: 'vex', observer: 'iskriks' };

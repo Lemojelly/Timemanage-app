@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Linking, Switch, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { remindersSupported, requestReminders } from '../game/reminders';
 import { useGame } from '../game/use-game';
 import { Button, color, Sheet, ui } from './game-ui';
+import { PixelPressable } from './pixel-pressable';
 
 export function ReminderSettings({ close }: { close: () => void }) {
   const { game, companion, setReminders, reminderStatus } = useGame();
@@ -29,13 +30,17 @@ export function ReminderSettings({ close }: { close: () => void }) {
   }
 
   const status = message ?? reminderStatus;
+  const enabled = game?.reminders ?? false;
+  const disabled = !remindersSupported || pending;
   return (
     <Sheet title="Настройки уведомлений" onClose={close}>
       <View style={ui.between}>
         <Text style={[ui.title, ui.flex]}>Напоминать за 15 минут до плана</Text>
-        <Switch value={game?.reminders ?? false} disabled={!remindersSupported || pending}
-          accessibilityLabel="Напоминать за 15 минут до плана" onValueChange={change}
-          trackColor={{ true: companion.accent, false: color.line }} />
+        <PixelPressable accessibilityRole="switch" accessibilityState={{ checked: enabled, disabled }} disabled={disabled}
+          accessibilityLabel="Напоминать за 15 минут до плана" onPress={() => { void change(!enabled); }}
+          style={[ui.iconButton, { width: 58, backgroundColor: enabled ? companion.accent : color.inset }, disabled && ui.pressed]}>
+          <Text style={[ui.badge, { color: enabled ? color.bg : color.lilac }]}>{enabled ? 'ВКЛ' : 'ВЫКЛ'}</Text>
+        </PixelPressable>
       </View>
       <Text style={ui.muted}>{remindersSupported
         ? 'Активный компаньон напомнит о предстоящих операциях. Разрешение запрашивается при включении.'
