@@ -1,9 +1,9 @@
 import { PixelPressable } from './pixel-pressable';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, type ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import type { Companion, Emotion } from '../../data/companions';
+import { type Companion, type Emotion, pickLine } from '../../data/companions';
 import { color, CompanionSprite, ui } from './game-ui';
 
 const glyphs = {
@@ -15,6 +15,7 @@ const glyphs = {
   rituals: ['00010000', '00111000', '00111000', '01110100', '11011110', '11011110', '11111110', '01111100'],
   focus: ['11111111', '01000010', '00100100', '00011000', '00011000', '00100100', '01011010', '11111111'],
   lair: ['00111100', '01111110', '11011011', '11011011', '11111111', '01111110', '00100100', '00111100'],
+  heart: ['00000000', '01100110', '11111111', '11111111', '01111110', '00111100', '00011000', '00000000'],
 };
 
 export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof glyphs; tint: string; unit?: number }) {
@@ -32,6 +33,11 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
   const [idle] = useState(() => new Animated.Value(0));
   const [bounce] = useState(() => new Animated.Value(0));
   const [reduced, setReduced] = useState(true);
+  const [reaction, setReaction] = useState<string>();
+  const touchStart = useRef({ x: 0, y: 0 });
+  const previous = useRef<string>(undefined);
+  const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(reactionTimer.current), []);
 
   useEffect(() => {
     let mounted = true;
@@ -50,7 +56,12 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
     return () => { motion.stop(); idle.setValue(0); bounce.stopAnimation(); bounce.setValue(0); };
   }, [bounce, idle, reduced]));
 
-  function hop() {
+  const pet = useCallback(() => {
+    const next = pickLine(companion, 'pet', previous.current);
+    previous.current = next;
+    setReaction(next);
+    clearTimeout(reactionTimer.current);
+    reactionTimer.current = setTimeout(() => setReaction(undefined), 3800);
     if (reduced) return;
     bounce.stopAnimation();
     bounce.setValue(0);
@@ -58,25 +69,43 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
       Animated.timing(bounce, { toValue: -16, duration: 140, useNativeDriver: true }),
       Animated.timing(bounce, { toValue: 0, duration: 210, useNativeDriver: true }),
     ]).start();
-  }
+  }, [bounce, companion, reduced]);
 
   const float = idle.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
   const shimmer = idle.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.9] });
+  const message = reaction ?? line;
 
   return (
     <View style={[styles.scene, compact && styles.compact]}>
       <Image source={background} style={[StyleSheet.absoluteFill, ui.full]} resizeMode="cover" />
       <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkLeft, { opacity: shimmer }]} />
       <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkRight, { opacity: idle }]} />
-      {line && <View style={[styles.quote, { borderColor: companion.highlight }]}>
+      {message && <View pointerEvents="none" style={[styles.quote, { borderColor: companion.highlight }]}>
         <View style={[styles.tail, { backgroundColor: companion.highlight }]} />
-        <Text accessibilityLiveRegion="polite" style={ui.body}>{line}</Text>
+        <Text accessibilityLiveRegion="polite" style={ui.body}>{message}</Text>
       </View>}
-      <PixelPressable accessibilityRole="button" accessibilityLabel={`${companion.name}, подпрыгнуть`} onPress={hop} style={styles.pet}>
-        <Animated.View style={[ui.full, styles.center, { transform: [{ translateY: float }, { translateY: bounce }] }]}>
-          <CompanionSprite companion={companion} emotion={emotion} />
-        </Animated.View>
-      </PixelPressable>
+      <View style={styles.pet}
+        onStartShouldSetResponderCapture={({ nativeEvent }) => {
+          touchStart.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
+          return false;
+        }}
+        onMoveShouldSetResponderCapture={({ nativeEvent }) => {
+          const dx = Math.abs(nativeEvent.pageX - touchStart.current.x);
+          const dy = Math.abs(nativeEvent.pageY - touchStart.current.y);
+          return dx >= 14 && dx > dy * 1.4;
+        }}
+        onResponderGrant={() => pet()}>
+        <PixelPressable accessibilityRole="button" accessibilityLabel={`Погладить персонажа ${companion.name}`}
+          onPress={pet} style={ui.full}>
+          <Animated.View style={[ui.full, styles.center, { transform: [{ translateY: float }, { translateY: bounce }] }]}>
+            <CompanionSprite companion={companion} emotion={reaction ? 'happy' : emotion} />
+          </Animated.View>
+        </PixelPressable>
+      </View>
+      {reaction && <View pointerEvents="none" style={styles.heart}><PixelGlyph action="heart" tint={color.pink} /></View>}
+      <View pointerEvents="none" style={styles.hint}>
+        <Text style={ui.badge}>Проведи по персонажу</Text>
+      </View>
     </View>
   );
 }
@@ -88,6 +117,8 @@ const styles = StyleSheet.create({
     borderWidth: 4, borderColor: pixelPalette.trim, borderBottomColor: '#352640', borderRightColor: '#352640' },
   compact: { minHeight: 238, maxHeight: 355, aspectRatio: 1.18, flexGrow: 0 },
   pet: { position: 'absolute', bottom: 10, left: '10%', width: '80%', height: '76%' },
+  heart: { position: 'absolute', right: '18%', top: '44%' },
+  hint: { position: 'absolute', bottom: 5, left: 5, backgroundColor: color.bg, paddingHorizontal: 6, paddingVertical: 2 },
   center: { justifyContent: 'center', alignItems: 'center' },
   spark: { position: 'absolute', width: 5, height: 5, backgroundColor: pixelPalette.bright },
   sparkLeft: { left: '22%', top: '45%' },

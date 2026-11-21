@@ -3,7 +3,7 @@ import type { ImageSourcePropType } from 'react-native';
 export type Emotion = 'normal' | 'happy' | 'surprised';
 export type Interaction = 'coffee' | 'scheme' | 'artifact' | 'praise';
 export type Situation = Interaction | 'greeting' | 'task' | 'ritual' | 'rank' | 'empty' | 'deadline' | 'recruit'
-  | 'critical' | 'reminderTitle' | 'reminder' | 'focus' | 'focusDone' | 'stage' | 'jackpot';
+  | 'critical' | 'reminderTitle' | 'reminder' | 'focus' | 'focusDone' | 'pet' | 'stage' | 'jackpot';
 
 export type Companion = {
   id: string;
@@ -75,6 +75,8 @@ export const companions: Companion[] = [
       focus: ['Один номер за раз.', 'Антракт для отвлечений.'],
       // Спринт завершён, этап отмечен или проект полностью готов.
       focusDone: ['[Спринт завершён: +{xp} XP]'],
+      // Босс погладил персонажа в «Логове» или «Заговоре».
+      pet: ['Поглаживание принято. Публика требует бис!', 'Аплодисменты можно заменить поглаживаниями.'],
       stage: ['[Этап готов: {task}]'],
       jackpot: ['[Мегапроект завершён: {task}]'],
     },
@@ -133,6 +135,8 @@ export const companions: Companion[] = [
       focus: ['Держим курс на один эксперимент.', 'Побочные опыты подождут.'],
       // Спринт завершён, этап отмечен или проект полностью готов.
       focusDone: ['[Спринт завершён: +{xp} XP]'],
+      // Босс погладил персонажа в «Логове» или «Заговоре».
+      pet: ['Датчики зафиксировали приятное явление.', 'Эксперимент с поглаживанием можно повторить.'],
       stage: ['[Этап готов: {task}]'],
       jackpot: ['[Мегапроект завершён: {task}]'],
     },
@@ -193,6 +197,8 @@ export const companions: Companion[] = [
       focus: ['Один сектор за раз.', 'Галактика пока на паузе.'],
       // Спринт завершён, этап отмечен или проект полностью готов.
       focusDone: ['[Спринт завершён: +{xp} XP]'],
+      // Босс погладил персонажа в «Логове» или «Заговоре».
+      pet: ['Такого почтения не видела вся галактика.', 'Владыка объявляет минуту довольного молчания.'],
       stage: ['[Этап готов: {task}]'],
       jackpot: ['[Мегапроект завершён: {task}]'],
     },
@@ -253,6 +259,8 @@ export const companions: Companion[] = [
       focus: ['Один квест в активном слоте.', 'Мемы в очередь, рейд уже идёт.'],
       // Спринт завершён, этап отмечен или проект полностью готов.
       focusDone: ['[Спринт завершён: +{xp} XP]'],
+      // Босс погладил персонажа в «Логове» или «Заговоре».
+      pet: ['Бафф к настроению получен.', 'Поглаживание прошло проверку сервера.'],
       stage: ['[Этап готов: {task}]'],
       jackpot: ['[Мегапроект завершён: {task}]'],
     },
