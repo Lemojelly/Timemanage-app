@@ -20,8 +20,8 @@ export function useButtonMotion() {
     },
     style: {
       transform: [
-        { translateY: motion.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) },
-        { scale: motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] }) },
+        { translateY: motion.interpolate({ inputRange: [0, 1], outputRange: [0, 2] }) },
+        { scale: motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
       ],
     },
   };

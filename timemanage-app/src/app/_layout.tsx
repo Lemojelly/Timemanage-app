@@ -2,32 +2,39 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, Tabs, ThemeProvider } from 'expo-router';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
-import { type ComponentProps } from 'react';
-import { ActivityIndicator, Animated, Text } from 'react-native';
+import { type ComponentProps, useState } from 'react';
+import { ActivityIndicator, Animated, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { Button, color, FeedbackOverlay, Page, ui } from '../components/game-ui';
+import { Button, color, FeedbackOverlay, Icon, IconButton, Page, ui } from '../components/game-ui';
 import { PixelGlyph } from '../components/lair-scene';
 import { useButtonMotion } from '../components/pixel-pressable';
+import { ReminderSettings } from '../components/reminder-settings';
 import { GameProvider, useGame } from '../game/use-game';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: color.bg, card: color.card, border: color.line } };
 
-function TabButton({ children, onPressIn, onPressOut, ...props }: ComponentProps<typeof PlatformPressable>) {
+function TabButton({ children, onPressIn, onPressOut, accent, ...props }: ComponentProps<typeof PlatformPressable> & { accent: string }) {
   const motion = useButtonMotion();
   return (
     <PlatformPressable {...props}
       onPressIn={event => { motion.pressIn(); onPressIn?.(event); }}
       onPressOut={event => { motion.pressOut(); onPressOut?.(event); }}>
-      <Animated.View style={[ui.tabFace, motion.style]}>{children}</Animated.View>
+      <Animated.View style={[ui.tabFace, motion.style]}>
+        {props.accessibilityState?.selected && <View pointerEvents="none" style={[ui.tabSignal,
+          { backgroundColor: accent, boxShadow: `0px 0px 9px ${accent}80` }]} />}
+        {children}
+      </Animated.View>
     </PlatformPressable>
   );
 }
 
 function Navigation() {
   const { game, companion, storageError, retryStorage } = useGame();
+  const [settings, setSettings] = useState(false);
   if (!game) {
     return (
-      <Page>
+      <Page safeTop>
         {storageError ? <>
           <Text style={ui.title}>Не удалось открыть сохранение</Text>
           <Button label="Повторить" onPress={retryStorage} />
@@ -37,33 +44,49 @@ function Navigation() {
   }
   return (
     <>
-      <Tabs screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: color.card, borderTopColor: color.trim, borderTopWidth: 2 },
+      <Tabs screenOptions={({ route }) => ({
+        headerStyle: { backgroundColor: color.bg },
+        headerShadowVisible: false,
+        headerTitleAlign: 'left',
+        headerTitleStyle: ui.heading,
+        headerRight: () => <View style={ui.headerAction}>
+          {route.name === 'lair' && <View style={ui.row} accessible accessibilityLabel={`${game.coins} Кристаллов`}>
+            <Icon name="diamond-outline" tint={color.gold} size={15} />
+            <Text style={[ui.badge, { color: color.gold }]}>{game.coins}</Text>
+          </View>}
+          <IconButton name="settings-outline" label="Настройки уведомлений" onPress={() => setSettings(true)} />
+        </View>,
+        tabBarStyle: { backgroundColor: color.card, borderTopColor: color.line, borderTopWidth: 1 },
         tabBarLabelStyle: ui.tabLabel,
         tabBarLabelPosition: 'below-icon',
         tabBarActiveBackgroundColor: color.inset,
-        tabBarButton: props => <TabButton {...props} />,
+        tabBarButton: props => <TabButton {...props} accent={companion.accent} />,
         tabBarActiveTintColor: companion.highlight,
         tabBarInactiveTintColor: color.muted,
-      }}>
+      })}>
         <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ focused }) => <PixelGlyph action="plans" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
         <Tabs.Screen name="rituals" options={{ title: 'Ритуалы', tabBarIcon: ({ focused }) => <PixelGlyph action="rituals" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
         <Tabs.Screen name="focus" options={{ title: 'Режим заговора', tabBarLabel: 'Заговор', tabBarIcon: ({ focused }) => <PixelGlyph action="focus" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
         <Tabs.Screen name="lair" options={{ title: 'Логово', tabBarIcon: ({ focused }) => <PixelGlyph action="lair" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
       </Tabs>
       <FeedbackOverlay />
+      {settings && <ReminderSettings close={() => setSettings(false)} />}
     </>
   );
 }
 
 export default function Layout() {
-  const [loaded, error] = useFonts({ BossPixel: require('../../assets/fonts/PressStart2P-Regular.ttf') });
+  const [loaded, error] = useFonts({
+    BossPixel: require('../../assets/fonts/PressStart2P-Regular.ttf'),
+    BossSans: require('../../assets/fonts/Rubik.ttf'),
+  });
   if (!loaded && !error) return null;
   return (
-    <ThemeProvider value={theme}>
-      <StatusBar style="light" />
-      <GameProvider><Navigation /></GameProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={ui.flex}>
+      <ThemeProvider value={theme}>
+        <StatusBar style="light" />
+        <GameProvider><Navigation /></GameProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
-import { BossPanel, Button, Checkbox, Chip, color, Field, Header, Icon, IconButton, Page, Sheet, ui } from '../components/game-ui';
-import { ReminderSettings } from '../components/reminder-settings';
-import { categories, dayOffset, days, difficulties, newId, type Plan, timePattern, weekFor } from '../game/model';
+import { BossPanel, Button, Checkbox, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
+import { categories, dayOffset, days, difficulties, newId, type Plan, streak, timePattern, weekFor } from '../game/model';
 import { criticalProject, deadlineAt } from '../game/operations';
 import { useGame } from '../game/use-game';
 
@@ -61,10 +60,10 @@ function PlanEditor({ plan, existing, onClose }: { plan: Plan; existing: boolean
 }
 
 export default function PlansScreen() {
-  const { today, now, game, companion, speak, togglePlan } = useGame();
+  const { today, now, game, companion, speak, togglePlan, checkIn } = useGame();
+  const checkIns = game?.checkIns ?? [];
   const [selected, setSelected] = useState<string>();
   const [editor, setEditor] = useState<{ plan: Plan; existing: boolean }>();
-  const [settings, setSettings] = useState(false);
   const critical = game?.projects.filter(project => criticalProject(project, now))
     .sort((a, b) => deadlineAt(a) - deadlineAt(b))[0];
   const date = selected ?? today;
@@ -83,14 +82,15 @@ export default function PlansScreen() {
 
   return (
     <Page>
-      <View style={ui.between}>
-        <Header title="Планы" />
-        <View style={ui.row}>
-          <IconButton name="settings-outline" label="Настройки уведомлений" onPress={() => setSettings(true)} />
-          <IconButton name="add" label="Добавить операцию" onPress={add} primary accent={companion.accent} />
-        </View>
-      </View>
       <BossPanel />
+      <TerminalCard style={ui.panel}>
+        <View style={ui.between}>
+          <Text style={[ui.title, ui.flex]}>Ежедневная отметка</Text>
+          <Text style={ui.badge}>Серия · {streak(checkIns, today)}</Text>
+        </View>
+        {checkIns.includes(today) ? <Text accessibilityLiveRegion="polite" style={ui.reward}>Сегодня отмечено</Text>
+          : <Button label="Отметиться сегодня" onPress={checkIn} accent={companion.accent} />}
+      </TerminalCard>
       {critical && <CriticalMessage key={`${companion.id}:${critical.id}`} title={critical.title} />}
       <View style={ui.stack}>
         <View style={ui.between}>
@@ -103,7 +103,7 @@ export default function PlansScreen() {
             <PixelPressable key={day} accessibilityRole="button" accessibilityLabel={`${days[index]}, ${day}${day === today ? ', сегодня' : ''}`}
               accessibilityState={{ selected: day === date }} onPress={() => setSelected(day === today ? undefined : day)}
               style={[styles.day, day === today && { borderColor: companion.accent },
-                day === date && { backgroundColor: companion.accent, borderColor: companion.accent }]}>
+                day === date && { backgroundColor: color.primary, borderColor: companion.accent, borderBottomColor: color.keyEdge }]}>
               <Text style={[ui.muted, day === date && ui.selectedText]}>{days[index]}</Text>
               <Text style={[ui.title, day === date && ui.selectedText]}>{Number(day.slice(-2))}</Text>
             </PixelPressable>
@@ -112,15 +112,18 @@ export default function PlansScreen() {
       </View>
       <View style={ui.between}>
         <Text style={ui.title}>Операции</Text>
-        <Text style={ui.muted}>{plans.filter(plan => plan.completed).length} / {plans.length} выполнено</Text>
+        <View style={ui.row}>
+          <Text style={ui.muted}>{plans.filter(plan => plan.completed).length} / {plans.length} выполнено</Text>
+          <IconButton name="add" label="Добавить операцию" onPress={add} primary accent={companion.accent} />
+        </View>
       </View>
-      {empty && <View style={[ui.card, styles.empty]}>
+      {empty && <TerminalCard style={styles.empty}>
         <Icon name="moon-outline" size={29} />
         <Text style={ui.title}>На этот день планов нет</Text>
         <Button label="Добавить операцию" secondary onPress={add} />
-      </View>}
+      </TerminalCard>}
       {plans.map(plan => (
-        <View key={plan.id} style={[ui.card, styles.plan]}>
+        <TerminalCard key={plan.id} style={styles.plan}>
           <PixelPressable accessibilityRole="button" accessibilityLabel={`Изменить операцию: ${plan.title}`}
             onPress={() => setEditor({ existing: true, plan })} style={({ pressed }) => [styles.details, pressed && ui.pressed]}>
             <Text style={ui.badge}>{plan.start} — {plan.end}</Text>
@@ -128,10 +131,9 @@ export default function PlansScreen() {
             <Text style={ui.muted}>{plan.category} · {difficulties[plan.difficulty].label}</Text>
           </PixelPressable>
           <Checkbox checked={Boolean(plan.completed)} label={plan.title} onPress={() => togglePlan(plan.id)} />
-        </View>
+        </TerminalCard>
       ))}
       {editor && <PlanEditor plan={editor.plan} existing={editor.existing} onClose={() => setEditor(undefined)} />}
-      {settings && <ReminderSettings close={() => setSettings(false)} />}
     </Page>
   );
 }
@@ -140,19 +142,19 @@ function CriticalMessage({ title }: { title: string }) {
   const { companion } = useGame();
   const [line] = useState(() => pickLine(companion, 'critical', undefined, { task: title }));
   return (
-    <View style={[ui.card, ui.panel, { borderTopColor: color.pink }]}>
+    <TerminalCard style={ui.panel} tint={color.pink + '80'}>
       <Text style={ui.error}>Критическая фаза! · {title}</Text>
       <Text style={[ui.badge, { color: companion.highlight }]}>{companion.name}</Text>
       <Text accessibilityLiveRegion="polite" style={ui.body}>{line}</Text>
-    </View>
+    </TerminalCard>
   );
 }
 
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 4 },
   day: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2,
-    borderWidth: 2, borderBottomWidth: 4, borderColor: color.line, backgroundColor: color.card },
+    borderRadius: 8, borderWidth: 1, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, backgroundColor: color.card },
   plan: { flexDirection: 'row', alignItems: 'center', paddingRight: 12, gap: 4 },
-  details: { flex: 1, padding: 13, gap: 5 },
+  details: { flex: 1, padding: 16, gap: 6 },
   empty: { alignItems: 'center', padding: 20, gap: 12 },
 });

@@ -1,16 +1,17 @@
 import { PixelPressable } from './pixel-pressable';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, type ColorValue, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { Animated, type ColorValue, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, useWindowDimensions, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import type { Companion, Emotion } from '../../data/companions';
 import { levelFor, rankFor, xpPerLevel } from '../game/model';
 import { useGame } from '../game/use-game';
 
 export const color = {
-  bg: '#120E1A', card: '#1D162B', inset: '#171120', line: '#503B66', trim: '#78658E',
-  purple: '#9D6BFF', lilac: '#C7AAFF', lime: '#B4F03C', pink: '#FF4D8D',
+  bg: '#120D1D', card: '#1E162E', inset: '#181122', line: '#392C4C',
+  purple: '#9D6BFF', primary: '#6943AE', keyEdge: '#34224F', cream: '#FFF5E8', gold: '#EAC782', lilac: '#C7AAFF', lime: '#B4F03C', pink: '#FF4D8D',
   text: '#F7F1FF', muted: '#BAABC9',
 };
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -18,26 +19,83 @@ export function Icon({ name, size = 22, tint = color.lilac }: { name: IconName; 
   return <Ionicons name={name} size={size} color={typeof tint === 'number' ? color.lilac : tint ?? color.lilac} />;
 }
 
-export function Page({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+const PageScroll = createContext<ReturnType<typeof Gesture.Native> | null>(null);
+export const usePageScroll = () => useContext(PageScroll);
+
+export function Page({ children, fill = false, safeTop = false }: { children: ReactNode; fill?: boolean; safeTop?: boolean }) {
+  const [scrollGesture] = useState(() => Gesture.Native());
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={ui.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.scroll, fill && ui.grow]}>
-        <View style={[ui.content, fill && ui.grow]}>{children}</View>
-      </ScrollView>
+    <SafeAreaView edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']} style={ui.screen}>
+      <TerminalGrid />
+      <PageScroll.Provider value={scrollGesture}>
+        <GestureDetector gesture={scrollGesture} touchAction="pan-y">
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.scroll, fill && ui.grow]}>
+            <View style={[ui.content, fill && ui.grow]}>{children}</View>
+          </ScrollView>
+        </GestureDetector>
+      </PageScroll.Provider>
     </SafeAreaView>
   );
 }
-export function Header({ title, action, label, accent }: { title: string; action?: () => void; label?: string; accent?: string }) {
+const cut = 11;
+const divisions = Array.from({ length: 9 }, (_, index) => index + 1);
+
+function TerminalGrid() {
+  const { width, height } = useWindowDimensions();
   return (
-    <View style={ui.between}>
-      <View style={ui.headerTitle}>
-        <View accessible={false} style={ui.headerMark}><View style={ui.headerCore} /></View>
-        <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
-      </View>
-      {action && <IconButton name="add" label={label ?? 'Добавить'} onPress={action} primary accent={accent} />}
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {Array.from({ length: Math.ceil(width / 26) }, (_, index) =>
+        <View key={index} style={[ui.gridVertical, { left: index * 26 }]} />)}
+      {Array.from({ length: Math.ceil(height / 26) }, (_, index) =>
+        <View key={index} style={[ui.gridHorizontal, { top: index * 26 }]} />)}
     </View>
   );
 }
+
+export function TerminalCard({ children, style, tint = color.line, ...props }: ViewProps & { tint?: string }) {
+  return (
+    <View {...props} style={style}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View style={[ui.cardMiddle, { borderColor: tint }]} />
+        <View style={[ui.cardTop, { borderColor: tint }]} />
+        <View style={[ui.cardBottom, { borderColor: tint }]} />
+        <View style={[ui.cutTop, ui.cutTriangle]} />
+        <View style={[ui.cutBottom, ui.cutTriangle]} />
+        <View style={[ui.cutLineTop, { backgroundColor: tint }]} />
+        <View style={[ui.cutLineBottom, { backgroundColor: tint }]} />
+        <View style={[ui.hudMark, { backgroundColor: tint }]} />
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export function EnergyMeter({ current, max, tint, label, animated }: {
+  current: number; max: number; tint: string; label: string; animated?: Animated.Value;
+}) {
+  const width = animated?.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: current }}
+      style={[ui.meterGlow, current > 0 && { boxShadow: `0px 0px 9px ${tint}40` }]}>
+      <View style={ui.track}>
+        <Animated.View style={[ui.bar, { backgroundColor: tint, width: width ?? `${max > 0 ? current / max * 100 : 0}%` }]} />
+        {divisions.map(tick => <View key={tick} pointerEvents="none" style={[ui.meterTick, { left: `${tick * 10}%` }]} />)}
+      </View>
+    </View>
+  );
+}
+
+export function CommsBubble({ children, tint, toward = 'left' }: { children: ReactNode; tint: string; toward?: 'left' | 'down' }) {
+  return (
+    <View style={[ui.bubble, toward === 'left' ? ui.bubbleInline : ui.bubbleScene,
+      { borderColor: tint + 'A0', boxShadow: `0px 0px 10px ${tint}28` }]}>
+      <View pointerEvents="none" style={[ui.connector, toward === 'left' ? ui.connectorLeft : ui.connectorDown,
+        { borderColor: tint + 'A0' }]} />
+      {children}
+    </View>
+  );
+}
+
 export function IconButton({ name, label, onPress, primary = false, accent = color.purple }: {
   name: IconName; label: string; onPress: () => void; primary?: boolean; accent?: string;
 }) {
@@ -53,8 +111,8 @@ export function Button({ label, onPress, secondary = false, disabled = false, ac
 }) {
   return (
     <PixelPressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
-      style={({ pressed }) => [ui.button, secondary ? ui.secondary : { backgroundColor: accent }, (pressed || disabled) && ui.pressed]}>
-      <Text style={[ui.buttonText, secondary && ui.title]}>{label}</Text>
+      style={({ pressed }) => [ui.button, secondary ? ui.secondary : { borderColor: accent + '70', borderBottomColor: color.keyEdge }, (pressed || disabled) && ui.pressed]}>
+      <Text style={ui.buttonText}>{label}</Text>
     </PixelPressable>
   );
 }
@@ -71,7 +129,8 @@ export function Avatar({ companion, emotion = 'normal', size = 56, locked = fals
 }) {
   const source = companion.avatar[emotion] ?? companion.avatar.normal;
   return (
-    <View style={[ui.avatar, { width: size, height: size, borderColor: locked ? color.line : companion.accent }]}>
+    <View style={[ui.avatar, { width: size, height: size, borderColor: locked ? color.line : companion.accent,
+      boxShadow: locked ? undefined : `0px 0px 10px ${companion.accent}44` }]}>
       {locked ? <Icon name="person" size={size * 0.56} tint={color.line} /> :
         source ? <Image source={source} style={ui.full} resizeMode="cover" /> :
           <Icon name={companion.icon} size={size * 0.48} tint={companion.highlight} />}
@@ -101,11 +160,11 @@ export function BossPanel() {
     return () => animation.stop();
   }, [level, value, xp]);
   return (
-    <View style={[ui.card, ui.panel, { borderTopColor: companion.accent }]}>
+    <TerminalCard style={ui.panel} tint={companion.accent + '85'}>
       <View style={ui.between}>
         <Text style={[ui.badge, { color: companion.highlight }]}>БОСС · УР. {level}</Text>
         <View style={ui.row}>
-          <Icon name="diamond-outline" tint={color.lime} size={17} />
+          <Icon name="diamond-outline" tint={color.gold} size={17} />
           <Text style={ui.reward}>{game?.coins ?? 0} Кристаллов</Text>
         </View>
       </View>
@@ -114,17 +173,15 @@ export function BossPanel() {
         <Text style={ui.muted}>Коварство</Text>
         <Text style={ui.muted}>{xp % xpPerLevel} / {xpPerLevel} XP</Text>
       </View>
-      <View accessibilityRole="progressbar" accessibilityValue={{ now: xp % xpPerLevel, min: 0, max: xpPerLevel }} style={ui.track}>
-        <Animated.View style={[ui.bar, { backgroundColor: companion.accent, width: value.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-      </View>
+      <EnergyMeter current={xp % xpPerLevel} max={xpPerLevel} tint={companion.accent} label="Коварство" animated={value} />
       <View style={ui.row}>
         <Avatar companion={companion} emotion={speech?.emotion} />
-        <View style={[ui.bubble, { borderLeftColor: companion.accent }]}>
+        <CommsBubble tint={companion.accent}>
           <Text style={[ui.badge, { color: companion.highlight }]}>{companion.name}</Text>
           <Text accessibilityLiveRegion="polite" style={ui.body}>{speech?.line ?? '…'}</Text>
-        </View>
+        </CommsBubble>
       </View>
-    </View>
+    </TerminalCard>
   );
 }
 
@@ -134,13 +191,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <KeyboardAvoidingView style={ui.scrim} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <SafeAreaView style={ui.sheetSafe}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.sheetScroll}>
-            <View style={[ui.card, ui.sheet]}>
+            <TerminalCard style={ui.sheet} tint={color.purple + '85'}>
               <View style={ui.between}>
                 <Text accessibilityRole="header" style={[ui.rank, ui.flex]}>{title}</Text>
                 <IconButton name="close" label="Закрыть" onPress={onClose} />
               </View>
               {children}
-            </View>
+            </TerminalCard>
           </ScrollView>
         </SafeAreaView>
       </KeyboardAvoidingView>
@@ -200,8 +257,8 @@ export function FeedbackOverlay() {
 
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
-  scroll: { padding: 18, paddingBottom: 28 },
-  content: { width: '100%', maxWidth: 620, alignSelf: 'center', gap: 16 },
+  scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 34 },
+  content: { width: '100%', maxWidth: 620, alignSelf: 'center', gap: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   stack: { gap: 9 },
@@ -210,42 +267,58 @@ export const ui = StyleSheet.create({
   grow: { flexGrow: 1 },
   full: { width: '100%', height: '100%' },
   center: { textAlign: 'center' },
-  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  headerMark: { width: 16, height: 16, borderWidth: 2, borderColor: color.purple, transform: [{ rotate: '45deg' }],
-    justifyContent: 'center', alignItems: 'center', marginHorizontal: 3 },
-  headerCore: { width: 6, height: 6, backgroundColor: color.lime },
+  headerAction: { marginRight: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { color: color.text, fontFamily: 'BossPixel', fontSize: 17, lineHeight: 27, flexShrink: 1 },
   rank: { color: color.text, fontFamily: 'BossPixel', fontSize: 14, lineHeight: 23 },
-  title: { color: color.text, fontFamily: 'BossPixel', fontSize: 11, lineHeight: 19 },
-  body: { color: color.text, fontFamily: 'BossPixel', fontSize: 10, lineHeight: 18 },
-  muted: { color: color.muted, fontFamily: 'BossPixel', fontSize: 9, lineHeight: 16 },
+  title: { color: color.text, fontFamily: 'BossSans', fontSize: 17, lineHeight: 23 },
+  body: { color: color.text, fontFamily: 'BossSans', fontSize: 15, lineHeight: 22 },
+  muted: { color: color.muted, fontFamily: 'BossSans', fontSize: 13, lineHeight: 19 },
   badge: { color: color.lilac, fontFamily: 'BossPixel', fontSize: 9, lineHeight: 16 },
-  reward: { color: color.lime, fontFamily: 'BossPixel', fontSize: 9, lineHeight: 17 },
-  error: { color: color.pink, fontFamily: 'BossPixel', fontSize: 10, lineHeight: 18 },
-  card: { backgroundColor: color.card, borderColor: color.line, borderTopColor: color.trim, borderWidth: 2, borderBottomWidth: 4 },
-  panel: { padding: 16, gap: 10, borderTopColor: color.purple },
-  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderColor: color.line, backgroundColor: color.inset },
-  button: { minHeight: 44, paddingHorizontal: 13, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderColor: color.trim },
-  buttonText: { color: color.bg, fontFamily: 'BossPixel', fontSize: 11, lineHeight: 19, textAlign: 'center' },
+  reward: { color: color.gold, fontFamily: 'BossSans', fontSize: 14, lineHeight: 20 },
+  error: { color: color.pink, fontFamily: 'BossSans', fontSize: 14, lineHeight: 20 },
+  gridVertical: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: '#B99CFF0A' },
+  gridHorizontal: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#B99CFF0A' },
+  card: { backgroundColor: color.card, borderColor: color.line, borderWidth: 1, borderRadius: 12 },
+  cardMiddle: { position: 'absolute', top: cut, bottom: cut, left: 0, right: 0, backgroundColor: color.card, borderLeftWidth: 1, borderRightWidth: 1 },
+  cardTop: { position: 'absolute', top: 0, left: 0, right: cut, height: cut, backgroundColor: color.card, borderTopWidth: 1, borderLeftWidth: 1 },
+  cardBottom: { position: 'absolute', bottom: 0, right: 0, left: cut, height: cut, backgroundColor: color.card, borderBottomWidth: 1, borderRightWidth: 1 },
+  cutTriangle: { width: 0, height: 0, borderRightWidth: cut, borderBottomWidth: cut, borderRightColor: 'transparent', borderBottomColor: color.card },
+  cutTop: { position: 'absolute', top: 0, right: 0 },
+  cutBottom: { position: 'absolute', bottom: 0, left: 0, transform: [{ rotate: '180deg' }] },
+  cutLineTop: { position: 'absolute', width: cut * Math.SQRT2, height: 1, top: (cut - 1) / 2, right: -2.3, transform: [{ rotate: '45deg' }] },
+  cutLineBottom: { position: 'absolute', width: cut * Math.SQRT2, height: 1, bottom: (cut - 1) / 2, left: -2.3, transform: [{ rotate: '45deg' }] },
+  hudMark: { position: 'absolute', top: 0, left: 12, height: 2, width: 27 },
+  panel: { padding: 18, gap: 13 },
+  iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderBottomWidth: 3, borderRadius: 8, borderColor: color.line, borderBottomColor: color.keyEdge, backgroundColor: color.card },
+  button: { minHeight: 44, paddingHorizontal: 13, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderBottomWidth: 3, borderRadius: 8, borderColor: color.line, borderBottomColor: color.keyEdge, backgroundColor: color.primary },
+  buttonText: { color: color.cream, fontFamily: 'BossSans', fontSize: 15, lineHeight: 21, textAlign: 'center' },
   secondary: { backgroundColor: color.inset },
-  earned: { backgroundColor: color.lime },
+  earned: { backgroundColor: color.gold, borderColor: color.gold },
   pressed: { opacity: 0.65 },
-  track: { height: 11, borderWidth: 2, borderColor: color.line, backgroundColor: color.inset, overflow: 'hidden' },
-  bar: { height: '100%', backgroundColor: color.purple },
-  avatar: { borderWidth: 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: color.inset },
-  bubble: { flex: 1, gap: 4, padding: 10, backgroundColor: color.inset, borderWidth: 2, borderColor: color.line, borderLeftWidth: 4 },
+  meterGlow: { borderRadius: 3 },
+  track: { height: 11, borderRadius: 3, backgroundColor: color.inset, overflow: 'hidden' },
+  meterTick: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: '#130E21A6', transform: [{ skewX: '-12deg' }] },
+  bar: { height: '100%', borderRadius: 3, backgroundColor: color.purple },
+  avatar: { borderWidth: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: color.inset },
+  bubble: { gap: 5, padding: 12, backgroundColor: color.inset, borderRadius: 7, borderWidth: 1 },
+  bubbleInline: { flex: 1, marginLeft: 3 },
+  bubbleScene: { alignSelf: 'flex-start', maxWidth: '84%', margin: 13 },
+  connector: { width: 8, height: 8, position: 'absolute', backgroundColor: color.inset, transform: [{ rotate: '45deg' }] },
+  connectorLeft: { left: -4.5, top: 17, borderLeftWidth: 1, borderBottomWidth: 1 },
+  connectorDown: { left: 16, bottom: -4.5, borderBottomWidth: 1, borderRightWidth: 1 },
   scrim: { flex: 1, backgroundColor: '#090611CC' },
   sheetSafe: { flex: 1 },
   sheetScroll: { flexGrow: 1, justifyContent: 'center', padding: 16 },
-  sheet: { alignSelf: 'center', width: '100%', maxWidth: 500, padding: 16, gap: 14 },
+  sheet: { alignSelf: 'center', width: '100%', maxWidth: 500, padding: 20, gap: 16 },
   field: { flex: 1, gap: 5 },
-  input: { color: color.text, backgroundColor: color.inset, borderColor: color.line, borderWidth: 2, minHeight: 46, padding: 10,
-    fontFamily: 'BossPixel', fontSize: 11, lineHeight: 19 },
-  chip: { paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, justifyContent: 'center', borderWidth: 2, borderBottomWidth: 4, borderColor: color.line, backgroundColor: color.inset },
-  selected: { backgroundColor: color.purple, borderColor: color.purple },
-  selectedText: { color: color.bg },
+  input: { color: color.text, backgroundColor: color.inset, borderColor: color.line, borderWidth: 1, borderRadius: 8, minHeight: 48, padding: 12,
+    fontFamily: 'BossSans', fontSize: 16, lineHeight: 22 },
+  chip: { paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, justifyContent: 'center', borderWidth: 1, borderBottomWidth: 3, borderRadius: 8, borderColor: color.line, borderBottomColor: color.keyEdge, backgroundColor: color.inset },
+  selected: { backgroundColor: color.primary, borderColor: color.purple, borderBottomColor: color.keyEdge },
+  selectedText: { color: color.cream },
   toast: { position: 'absolute', bottom: 88, alignSelf: 'center', padding: 12, gap: 5, maxWidth: '90%' },
   tabFace: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 3 },
+  tabSignal: { position: 'absolute', top: 0, width: 24, height: 2 },
   tabLabel: { fontFamily: 'BossPixel', fontSize: 8, lineHeight: 14 },
   celebration: { alignItems: 'center', gap: 10, paddingVertical: 10 },
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Checkbox, Chip, color, Field, Header, Icon, Page, Sheet, ui } from '../components/game-ui';
+import { Button, Checkbox, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
 import { Projects } from '../components/projects';
 import { newId, ritualReward, streak } from '../game/model';
 import { useGame } from '../game/use-game';
@@ -14,23 +14,24 @@ export default function RitualsScreen() {
   const rituals = game?.rituals ?? [];
   return (
     <Page>
-      <Header title={projects ? 'Мегапроекты' : 'Ритуалы'}
-        action={() => projects ? setCreating(true) : setTitle('')}
-        label={projects ? 'Добавить мегапроект' : 'Добавить ритуал'} />
-      <View style={ui.wrap}>
-        <Chip label="Ритуалы" selected={!projects} onPress={() => setProjects(false)} />
-        <Chip label="Мегапроекты" selected={projects} onPress={() => setProjects(true)} />
+      <View style={ui.between}>
+        <View style={[ui.wrap, ui.flex]}>
+          <Chip label="Ритуалы" selected={!projects} onPress={() => setProjects(false)} />
+          <Chip label="Мегапроекты" selected={projects} onPress={() => setProjects(true)} />
+        </View>
+        <IconButton name="add" primary onPress={() => projects ? setCreating(true) : setTitle('')}
+          label={projects ? 'Добавить мегапроект' : 'Добавить ритуал'} />
       </View>
       {projects ? <Projects creating={creating} close={() => setCreating(false)} /> : <>
-      <View style={[ui.card, ui.panel]}>
+      <TerminalCard style={ui.panel}>
         <View style={ui.between}>
           <Text style={ui.title}>Отметки на сегодня</Text>
           <Text style={ui.badge}>{rituals.filter(ritual => ritual.dates.includes(today)).length} / {rituals.length}</Text>
         </View>
         <Text style={ui.reward}>За отметку · +{ritualReward.xp} XP · +{ritualReward.coins} Кристаллов</Text>
-      </View>
+      </TerminalCard>
       {rituals.map(ritual => (
-        <View key={ritual.id} style={[ui.card, ui.panel, ui.between]}>
+        <TerminalCard key={ritual.id} style={[ui.panel, ui.between]}>
           <View style={[ui.flex, ui.stack]}>
             <Text style={ui.title}>{ritual.title}</Text>
             <View style={ui.row}>
@@ -39,7 +40,7 @@ export default function RitualsScreen() {
             </View>
           </View>
           <Checkbox checked={ritual.dates.includes(today)} label={ritual.title} onPress={() => toggleRitual(ritual.id)} />
-        </View>
+        </TerminalCard>
       ))}
       {title !== undefined && (
         <Sheet title="Новый ритуал" onClose={() => setTitle(undefined)}>

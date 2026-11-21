@@ -31,6 +31,7 @@ export type Game = {
   loyalty: Record<string, number>;
   projects: Project[];
   reminders: boolean;
+  checkIns: string[];
   focus?: Focus;
 };
 
@@ -91,8 +92,8 @@ export function interactionPrice(loyalty: number, action: Interaction) {
 
 const previousIds: Record<string, string> = { curator: 'vex', observer: 'iskriks' };
 
-export function restoreCompanions(saved: Omit<Game, 'loyalty' | 'projects' | 'reminders'>
-  & Partial<Pick<Game, 'loyalty' | 'projects' | 'reminders'>>, roster: Companion[]): Game {
+export function restoreCompanions(saved: Omit<Game, 'loyalty' | 'projects' | 'reminders' | 'checkIns'>
+  & Partial<Pick<Game, 'loyalty' | 'projects' | 'reminders' | 'checkIns'>>, roster: Companion[]): Game {
   const starter = roster[0].id;
   const updateId = (id: string) => Object.hasOwn(previousIds, id) ? previousIds[id] : id;
   const unlocked = [...new Set([starter, ...saved.unlocked.map(updateId)])];
@@ -102,6 +103,7 @@ export function restoreCompanions(saved: Omit<Game, 'loyalty' | 'projects' | 're
   ));
   return {
     ...saved, unlocked, loyalty, projects: saved.projects ?? [], reminders: saved.reminders ?? false,
+    checkIns: saved.checkIns ?? [],
     active: unlocked.includes(active) && roster.some(item => item.id === active) ? active : starter,
   };
 }
@@ -146,7 +148,7 @@ export function streak(dates: string[], today: string) {
 export function initialGame(active: string): Game {
   const date = dateKey();
   return {
-    active, unlocked: [active], loyalty: {}, projects: [], reminders: false, xp: 0, coins: 0,
+    active, unlocked: [active], loyalty: {}, projects: [], reminders: false, checkIns: [], xp: 0, coins: 0,
     rituals: [{ id: 'starter-ritual', title: 'Коварно выпить стакан воды', dates: [] }],
     plans: [
       { id: 'starter-coffee', date, title: 'Захватить контроль над утренним кофе', start: '09:00', end: '09:15', category: 'Личное', difficulty: 0 },

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { companions, type Interaction } from '../../data/companions';
-import { Avatar, Button, color, Header, Icon, Page, ui } from '../components/game-ui';
-import { CompanionScene, PixelGlyph, pixelPalette } from '../components/lair-scene';
+import { Avatar, Button, color, EnergyMeter, Icon, Page, ui, TerminalCard } from '../components/game-ui';
+import { CompanionScene, PixelGlyph } from '../components/lair-scene';
 import { allianceFor, interactionPrice, interactions, maxLoyalty, recruitPrice } from '../game/model';
 import { useGame } from '../game/use-game';
 
@@ -27,29 +27,21 @@ export default function LairScreen() {
 
   return (
     <Page fill={section === 'active'}>
-      <View style={ui.between}>
-        <Header title="Логово" />
-        <View style={[ui.row, styles.balance]}>
-          <Icon name="diamond-outline" tint={color.lime} size={17} />
-          <Text style={[ui.reward, styles.pixelText]}>{game.coins}</Text>
-        </View>
-      </View>
-
       <View accessibilityRole="tablist" style={styles.tabs}>
         {sections.map(item => {
           const selected = item.id === section;
           return (
             <PixelPressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected }}
               onPress={() => setSection(item.id)}
-              style={[styles.tab, selected && { borderColor: companion.accent, backgroundColor: companion.accent + '24' }]}>
-              <Text style={[ui.title, ui.center, styles.pixelText, selected && { color: companion.highlight }]}>{item.label}</Text>
+              style={[styles.tab, selected && { borderColor: companion.accent, borderBottomColor: color.keyEdge, backgroundColor: companion.accent + '24' }]}>
+              <Text style={[ui.body, ui.center, selected && { color: companion.highlight }]}>{item.label}</Text>
             </PixelPressable>
           );
         })}
       </View>
 
       {section === 'active' ? <>
-        <View style={[styles.identity, styles.hud]}>
+        <TerminalCard style={ui.panel}>
           <Text accessibilityRole="header" style={ui.rank}>{companion.name}</Text>
           <Text style={[ui.muted, { color: companion.highlight }]}>{companion.title}</Text>
           <View style={styles.loyalty}>
@@ -57,17 +49,14 @@ export default function LairScreen() {
               <Text style={[ui.muted, ui.flex]} accessibilityLiveRegion="polite">Лояльность · {alliance.current.title}</Text>
               <Text style={[ui.badge, styles.pixelText, { color: companion.highlight }]}>{points} / {maxLoyalty}</Text>
             </View>
-            <View style={styles.meter} accessibilityRole="progressbar" accessibilityLabel="Лояльность"
-              accessibilityValue={{ min: 0, max: maxLoyalty, now: points }}>
-              <View style={[ui.bar, { backgroundColor: companion.highlight, width: `${points}%` }]} />
-            </View>
+            <EnergyMeter current={points} max={maxLoyalty} tint={companion.highlight} label="Лояльность" />
           </View>
-        </View>
+        </TerminalCard>
 
         <CompanionScene key={companion.id} companion={companion} emotion={speech?.emotion} line={speech?.line} />
 
         {!full && !canAffordInteraction && <Text style={ui.muted}>Кристаллы начисляются за выполненные планы и ритуалы.</Text>}
-        {full && <Text style={ui.reward}>Максимальная лояльность · действия бесплатны</Text>}
+        {full && <Text style={ui.reward} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Макс. лояльность · действия бесплатны</Text>}
         <View style={styles.actions}>
         {actions.map(action => {
           const { label, points: bonus } = interactions[action];
@@ -84,7 +73,7 @@ export default function LairScreen() {
               </View>
               <Text style={[ui.muted, ui.center]}>{shortLabels[action]}</Text>
               {!full && <View style={styles.price}>
-                <Icon name="diamond-outline" tint={color.lime} size={12} />
+                <Icon name="diamond-outline" tint={color.gold} size={12} />
                 <Text style={[ui.reward, styles.pixelText]}>{price}</Text>
               </View>}
             </PixelPressable>
@@ -97,7 +86,7 @@ export default function LairScreen() {
         const price = recruitPrice(game, item);
         const shortfall = price > 0 ? Math.max(0, price - game.coins) : 0;
         return (
-          <View key={item.id} style={[ui.panel, styles.hud, { borderTopColor: item.accent }]}>
+          <TerminalCard key={item.id} style={ui.panel} tint={active ? item.accent + '85' : undefined}>
             <View style={ui.row}>
               <Avatar companion={item} size={58} />
               <View style={[ui.flex, styles.identity]}>
@@ -120,7 +109,7 @@ export default function LairScreen() {
                 }} />
             )}
             {!unlocked && shortfall > 0 && <Text style={ui.muted}>Не хватает Кристаллов · {shortfall}</Text>}
-          </View>
+          </TerminalCard>
         );
       })}
     </Page>
@@ -129,15 +118,13 @@ export default function LairScreen() {
 
 const styles = StyleSheet.create({
   pixelText: { fontFamily: 'BossPixel', fontWeight: 'normal', fontSize: 10, lineHeight: 16 },
-  balance: { backgroundColor: pixelPalette.panel, borderWidth: 2, borderColor: pixelPalette.trim, paddingHorizontal: 11, paddingVertical: 8, gap: 6 },
-  tabs: { flexDirection: 'row', backgroundColor: pixelPalette.ink, gap: 4 },
-  tab: { flex: 1, justifyContent: 'center', minHeight: 46, padding: 5, borderWidth: 2, borderColor: pixelPalette.trim },
-  hud: { backgroundColor: pixelPalette.panel, borderWidth: 3, borderColor: pixelPalette.trim, padding: 10 },
-  loyalty: { gap: 6, marginTop: 3 },
-  meter: { height: 10, backgroundColor: pixelPalette.ink, borderWidth: 2, borderColor: pixelPalette.trim, overflow: 'hidden' },
-  actions: { flexDirection: 'row', padding: 6, gap: 2, backgroundColor: pixelPalette.panel, borderWidth: 3, borderColor: pixelPalette.trim },
+  tabs: { flexDirection: 'row', backgroundColor: color.inset, borderRadius: 10, padding: 4, gap: 6 },
+  tab: { flex: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: 8, borderWidth: 1,
+    borderColor: color.line, borderBottomWidth: 3, borderBottomColor: color.keyEdge, borderRadius: 8 },
+  loyalty: { gap: 8, marginTop: 3 },
+  actions: { flexDirection: 'row', paddingVertical: 10, gap: 6 },
   action: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: 4, paddingVertical: 3 },
-  actionIcon: { width: 44, height: 44, borderWidth: 2, borderColor: pixelPalette.trim, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 46, height: 46, borderRadius: 8, borderWidth: 1, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, alignItems: 'center', justifyContent: 'center' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   identity: { gap: 4 },
 });

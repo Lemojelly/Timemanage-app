@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { newId } from '../game/model';
 import { criticalProject, jackpot, projectProgress, stageReward, validDate } from '../game/operations';
 import { useGame } from '../game/use-game';
-import { Button, Checkbox, color, Field, Icon, Sheet, ui } from './game-ui';
+import { Button, Checkbox, color, EnergyMeter, Field, Icon, Sheet, ui, TerminalCard } from './game-ui';
 
 function ProjectForm({ close }: { close: () => void }) {
   const { addProject, today } = useGame();
@@ -41,17 +41,17 @@ export function Projects({ creating, close }: { creating: boolean; close: () => 
   const projects = game?.projects ?? [];
   return (
     <>
-      <View style={[ui.card, ui.panel]}>
+      <TerminalCard style={ui.panel}>
         <Text style={ui.title}>Награды за мегапроекты</Text>
         <Text style={ui.reward}>Этап · +{stageReward.xp} XP · +{stageReward.coins} Кристаллов</Text>
         <Text style={ui.reward}>Джекпот · +{jackpot.xp} XP · +{jackpot.coins} Кристаллов</Text>
         {projects.length === 0 && <Text style={ui.muted}>Нажми «+», чтобы добавить цель и разбить её на этапы.</Text>}
-      </View>
+      </TerminalCard>
       {projects.map(project => {
         const progress = projectProgress(project);
         const critical = criticalProject(project, now);
         return (
-          <View key={project.id} style={[ui.card, ui.panel, { borderTopColor: critical ? color.pink : companion.accent }]}>
+          <TerminalCard key={project.id} style={ui.panel} tint={critical ? color.pink + '85' : undefined}>
             <Text accessibilityRole="header" style={ui.title}>{project.title}</Text>
             <Text style={ui.muted}>Дедлайн · {project.deadline.split('-').reverse().join('.')}</Text>
             {critical && <View style={ui.row}>
@@ -59,10 +59,7 @@ export function Projects({ creating, close }: { creating: boolean; close: () => 
               <Text style={ui.error}>Критическая фаза!</Text>
             </View>}
             <Text style={progress.complete ? ui.reward : ui.badge}>Готовность плана · {progress.percent}%</Text>
-            <View style={ui.track} accessibilityRole="progressbar" accessibilityLabel="Готовность плана"
-              accessibilityValue={{ min: 0, max: progress.total, now: progress.done }}>
-              <View style={[ui.bar, { width: `${progress.percent}%`, backgroundColor: critical ? color.pink : companion.accent }]} />
-            </View>
+            <EnergyMeter current={progress.done} max={progress.total} tint={critical ? color.pink : companion.accent} label="Готовность плана" />
             {project.stages.map(stage => (
               <View key={stage.id} style={ui.between}>
                 <Text style={[ui.body, ui.flex]}>{stage.title}</Text>
@@ -71,7 +68,7 @@ export function Projects({ creating, close }: { creating: boolean; close: () => 
             ))}
             {progress.complete ? <Text style={ui.reward}>Джекпот получен</Text> :
               <Button label="Добавить этап" secondary onPress={() => setEditor({ id: project.id, title: '' })} />}
-          </View>
+          </TerminalCard>
         );
       })}
       {creating && <ProjectForm close={close} />}

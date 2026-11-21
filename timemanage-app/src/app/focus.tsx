@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 
 import { type Companion, pickLine } from '../../data/companions';
-import { Button, Chip, Field, Header, Page, Sheet, ui } from '../components/game-ui';
+import { Button, Chip, Field, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
 import { CompanionScene } from '../components/lair-scene';
 import { type Focus, focusDuration, focusLimits, focusMinutes, focusPhase, focusReward, validFocus } from '../game/operations';
 import { useGame } from '../game/use-game';
@@ -25,7 +25,7 @@ function Countdown({ focus, accent }: { focus: Focus; accent: string }) {
   const phase = focusPhase(focus, now);
   return (
     <View>
-      <Text accessibilityLiveRegion="polite" style={[ui.badge, ui.center, { color: accent }]}>
+      <Text accessibilityLiveRegion="polite" style={[ui.muted, ui.center, { color: accent }]}>
         {focus.interval ? `${phase.resting ? 'Перерыв' : 'Работа'} · Раунд ${phase.round} из ${phase.rounds}` : 'Спринт идёт'}
       </Text>
       <Text style={[styles.clock, { color: accent }]}>{formatClock(phase.seconds)}</Text>
@@ -43,8 +43,8 @@ function FocusCompanion({ companion, running }: { companion: Companion; running:
 
   return (
     <View style={ui.stack}>
-      <CompanionScene companion={companion} line={running ? line : undefined} background={focusBackground} compact />
-      <Text style={[ui.badge, ui.center, { color: companion.highlight }]}>{companion.name}</Text>
+      <CompanionScene key={String(running)} focusing={running} companion={companion} line={running ? line : undefined} background={focusBackground} compact />
+      <Text style={[ui.muted, ui.center, { color: companion.highlight }]}>{companion.name}</Text>
     </View>
   );
 }
@@ -63,9 +63,8 @@ export default function FocusScreen() {
 
   return (
     <Page fill>
-      <Header title="Режим заговора" />
       <FocusCompanion key={companion.id} companion={companion} running={Boolean(focus)} />
-      <View style={[ui.card, ui.panel, styles.controls]}>
+      <TerminalCard style={[ui.panel, styles.controls]}>
         {focus ? <Countdown key={focus.id} focus={focus} accent={companion.highlight} /> :
           <Text style={[styles.clock, { color: companion.highlight }]}>{valid ? formatClock(settings.minutes * 60) : '—:—'}</Text>}
         {!focus && <>
@@ -85,11 +84,11 @@ export default function FocusScreen() {
           {!valid && <Text style={ui.error}>Работа 1–{focusLimits.work} мин{interval ? `, перерыв 1–${focusLimits.rest} мин, раунды 2–${focusLimits.rounds}` : ''}.</Text>}
           {valid && interval && <Text style={[ui.muted, ui.center]}>Вместе с перерывами · {focusDuration(settings) / 60000} мин</Text>}
         </>}
-        {(focus || valid) && <Text style={[ui.reward, ui.center]}>За завершение · +{bonus.xp} XP · +{bonus.coins} Кристаллов</Text>}
+        {(focus || valid) && <Text style={[ui.reward, ui.center]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Бонус · +{bonus.xp} XP · +{bonus.coins} Кристаллов</Text>}
         {focus ? <Button label="Прервать спринт" onPress={() => setConfirm(focus.id)} secondary />
           : <Button label={interval ? 'Начать интервалы' : 'Начать спринт'} disabled={!valid}
               onPress={() => startFocus(settings)} accent={companion.accent} />}
-      </View>
+      </TerminalCard>
       {focus && confirm === focus.id && <Sheet title="Прервать спринт?" onClose={() => setConfirm(undefined)}>
         <Text style={ui.body}>Бонус начисляется после завершения {focus.interval ? 'всех раундов' : 'спринта'}.</Text>
         <Button label="Прервать" onPress={() => { setConfirm(undefined); cancelFocus(); }} />

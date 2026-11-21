@@ -122,6 +122,14 @@ function useGameController() {
 
   return {
     game, companion, today, now, speech, speak, feedback, storageError, reminderStatus,
+    checkIn() {
+      const state = current.current;
+      const now = Date.now();
+      const date = dateKey(new Date(now));
+      setNow(now);
+      if (!state || state.checkIns.includes(date)) return;
+      commit({ ...state, checkIns: [...state.checkIns, date] });
+    },
     setReminders(enabled: boolean) {
       const state = current.current;
       if (state) commit({ ...state, reminders: enabled });
