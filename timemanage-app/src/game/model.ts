@@ -4,9 +4,9 @@ import type { Focus, Project } from './operations';
 export const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export const categories = ['Учёба', 'Дела', 'Личное', 'Творчество'] as const;
 export const difficulties = [
-  { label: 'Мелкая шалость', xp: 30, coins: 15 },
-  { label: 'Серьёзная схема', xp: 60, coins: 30 },
-  { label: 'План уровня босса', xp: 100, coins: 50 },
+  { label: 'Мелкая шалость', xp: 8, coins: 4 },
+  { label: 'Серьёзная схема', xp: 16, coins: 8 },
+  { label: 'План уровня босса', xp: 28, coins: 14 },
 ] as const;
 
 export type Reward = { xp: number; coins: number };
@@ -20,7 +20,7 @@ export type Plan = {
   difficulty: 0 | 1 | 2;
   completed?: Reward;
 };
-export type Ritual = { id: string; title: string; dates: string[] };
+export type Ritual = { id: string; title: string; dates: string[]; earned?: Record<string, Reward> };
 export type Game = {
   plans: Plan[];
   rituals: Ritual[];
@@ -113,7 +113,19 @@ export const xpPerLevel = 100;
 export const levelFor = (xp: number) => Math.floor(xp / xpPerLevel) + 1;
 export const rankFor = (level: number) => ranks[level - 1] ?? 'Легенда логова';
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
-export const ritualReward = { xp: 20, coins: 10 };
+export const ritualReward = { xp: 5, coins: 3 };
+const legacyRitualReward = { xp: 20, coins: 10 };
+
+export function updateRitual(ritual: Ritual, date: string) {
+  const undo = ritual.dates.includes(date);
+  const earned = { ...ritual.earned };
+  // Older saves stored the date alone and always used the original reward.
+  const amount = undo ? earned[date] ?? legacyRitualReward : ritualReward;
+  if (undo) delete earned[date];
+  else earned[date] = amount;
+  const dates = undo ? ritual.dates.filter(item => item !== date) : [...ritual.dates, date];
+  return { ritual: { ...ritual, dates, earned }, amount, undo };
+}
 export const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function dateKey(date = new Date()) {

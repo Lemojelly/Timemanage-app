@@ -4,7 +4,7 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { type Companion, pickLine } from '../../data/companions';
 import { Button, Chip, Field, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
 import { CompanionScene } from '../components/lair-scene';
-import { type Focus, focusDuration, focusLimits, focusMinutes, focusPhase, focusReward, validFocus } from '../game/operations';
+import { activeFocusReward, type Focus, focusDuration, focusLimits, focusMinutes, focusPhase, focusReward, validFocus } from '../game/operations';
 import { useGame } from '../game/use-game';
 
 const focusBackground = require('../../assets/images/companions/background_beta.png');
@@ -59,7 +59,7 @@ export default function FocusScreen() {
   const focus = game?.focus;
   const settings = { minutes: Number(work), interval: interval ? { restMinutes: Number(rest), rounds: Number(rounds) } : undefined };
   const valid = validFocus(settings);
-  const bonus = focusReward(focus ?? settings);
+  const bonus = focus ? activeFocusReward(focus) : focusReward(settings);
 
   return (
     <Page fill>

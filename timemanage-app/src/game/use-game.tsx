@@ -4,8 +4,8 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { AppState } from 'react-native';
 
 import { companions, type Emotion, type Interaction, pickLine, type Situation } from '../../data/companions';
-import { activateCompanion, applyInteraction, dateKey, difficulties, type Game, initialGame, levelFor, newId, type Plan, restoreCompanions, type Reward, type Ritual, ritualReward } from './model';
-import { focusDuration, focusReward, type FocusSettings, type Project, projectProgress, toggleStage, validFocus } from './operations';
+import { activateCompanion, applyInteraction, dateKey, difficulties, type Game, initialGame, levelFor, newId, type Plan, restoreCompanions, type Reward, type Ritual, updateRitual } from './model';
+import { activeFocusReward, focusDuration, focusReward, type FocusSettings, type Project, projectProgress, toggleStage, validFocus } from './operations';
 import { useReminders } from './reminders';
 
 
@@ -109,7 +109,7 @@ function useGameController() {
   const finishFocus = useCallback(() => {
     const state = current.current;
     if (!state?.focus || state.focus.endsAt > Date.now()) return;
-    reward({ ...state, focus: undefined }, focusReward(state.focus), false, 'Спринт концентрации', 'focusDone');
+    reward({ ...state, focus: undefined }, activeFocusReward(state.focus), false, 'Спринт концентрации', 'focusDone');
   }, [reward]);
 
   const focusEnd = game?.focus?.endsAt;
@@ -137,7 +137,9 @@ function useGameController() {
     startFocus(settings: FocusSettings) {
       const state = current.current;
       if (!state || state.focus || !validFocus(settings)) return;
-      commit({ ...state, focus: { ...settings, id: newId(), endsAt: Date.now() + focusDuration(settings) } });
+      commit({ ...state, focus: {
+        ...settings, id: newId(), endsAt: Date.now() + focusDuration(settings), promisedReward: focusReward(settings),
+      } });
     },
     cancelFocus() {
       const state = current.current;
@@ -203,10 +205,9 @@ function useGameController() {
       if (!state || !ritual) return;
       const date = dateKey();
       setNow(Date.now());
-      const undo = ritual.dates.includes(date);
-      const dates = undo ? ritual.dates.filter(item => item !== date) : [...ritual.dates, date];
-      const rituals = state.rituals.map(item => item.id === id ? { ...item, dates } : item);
-      reward({ ...state, rituals }, ritualReward, undo, ritual.title, 'ritual');
+      const result = updateRitual(ritual, date);
+      const rituals = state.rituals.map(item => item.id === id ? result.ritual : item);
+      reward({ ...state, rituals }, result.amount, result.undo, ritual.title, 'ritual');
     },
     selectCompanion(id: string) {
       const state = current.current;

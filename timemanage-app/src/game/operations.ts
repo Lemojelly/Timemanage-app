@@ -4,15 +4,18 @@ export type Project = {
   id: string;
   title: string;
   deadline: string;
-  stages: { id: string; title: string; done: boolean }[];
+  stages: { id: string; title: string; done: boolean; earned?: Reward }[];
+  jackpotEarned?: Reward;
 };
 
-export const stageReward = { xp: 35, coins: 15 };
-export const jackpot = { xp: 150, coins: 75 };
+export const stageReward = { xp: 9, coins: 4 };
+export const jackpot = { xp: 40, coins: 20 };
+const legacyStageReward = { xp: 35, coins: 15 };
+const legacyJackpot = { xp: 150, coins: 75 };
 export const focusMinutes = [15, 25, 45] as const;
 export const focusLimits = { work: 180, rest: 60, rounds: 12 };
 export type FocusSettings = { minutes: number; interval?: { restMinutes: number; rounds: number } };
-export type Focus = FocusSettings & { id: string; endsAt: number };
+export type Focus = FocusSettings & { id: string; endsAt: number; promisedReward?: Reward };
 
 export function validFocus({ minutes, interval }: FocusSettings) {
   const inRange = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
@@ -38,6 +41,13 @@ export function focusPhase(focus: Focus, now: number) {
 
 export function focusReward({ minutes, interval }: FocusSettings): Reward {
   const work = minutes * (interval?.rounds ?? 1);
+  return { xp: Math.max(1, Math.floor(work / 2)), coins: Math.max(1, Math.floor(work / 5)) };
+}
+
+export function activeFocusReward(focus: Focus): Reward {
+  if (focus.promisedReward) return focus.promisedReward;
+  // An in-progress session from an older save keeps the payout it displayed at launch.
+  const work = focus.minutes * (focus.interval?.rounds ?? 1);
   return { xp: work * 2, coins: work };
 }
 
@@ -67,10 +77,16 @@ export function criticalProject(project: Project, now: number) {
 export function toggleStage(project: Project, id: string) {
   const stage = project.stages.find(item => item.id === id);
   if (!stage) return;
-  const updated = { ...project, stages: project.stages.map(item => item.id === id ? { ...item, done: !item.done } : item) };
-  const bonus = stage.done ? projectProgress(project).complete : projectProgress(updated).complete;
+  const undo = stage.done;
+  const step = undo ? stage.earned ?? legacyStageReward : stageReward;
+  const updated = { ...project, stages: project.stages.map(item => item.id === id
+    ? { ...item, done: !undo, earned: undo ? undefined : step }
+    : item) };
+  const bonus = projectProgress(undo ? project : updated).complete;
+  const bonusAmount = bonus ? (undo ? project.jackpotEarned ?? legacyJackpot : jackpot) : undefined;
+  updated.jackpotEarned = undo ? undefined : bonusAmount;
   return {
-    project: updated, undo: stage.done, bonus, title: bonus ? project.title : stage.title,
-    amount: { xp: stageReward.xp + (bonus ? jackpot.xp : 0), coins: stageReward.coins + (bonus ? jackpot.coins : 0) },
+    project: updated, undo, bonus, title: bonus ? project.title : stage.title,
+    amount: { xp: step.xp + (bonusAmount?.xp ?? 0), coins: step.coins + (bonusAmount?.coins ?? 0) },
   };
 }
