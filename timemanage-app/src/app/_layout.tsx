@@ -8,7 +8,7 @@ import { GameProvider, useGame } from '../game/use-game';
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: color.bg, card: color.card, border: color.line } };
 
 function Navigation() {
-  const { game, storageError, retryStorage } = useGame();
+  const { game, companion, storageError, retryStorage } = useGame();
   if (!game) {
     return (
       <Page>
@@ -24,7 +24,7 @@ function Navigation() {
       <Tabs screenOptions={{
         headerShown: false,
         tabBarStyle: { backgroundColor: color.card, borderTopColor: color.line },
-        tabBarActiveTintColor: color.lilac,
+        tabBarActiveTintColor: companion.highlight,
         tabBarInactiveTintColor: color.muted,
       }}>
         <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ color, size }) => <Icon name="calendar-outline" tint={color} size={size} /> }} />

@@ -1,17 +1,27 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Checkbox, color, Field, Header, Icon, Page, Sheet, ui } from '../components/game-ui';
+import { Button, Checkbox, Chip, color, Field, Header, Icon, Page, Sheet, ui } from '../components/game-ui';
+import { Projects } from '../components/projects';
 import { newId, ritualReward, streak } from '../game/model';
 import { useGame } from '../game/use-game';
 
 export default function RitualsScreen() {
   const { game, today, addRitual, toggleRitual } = useGame();
   const [title, setTitle] = useState<string>();
+  const [projects, setProjects] = useState(false);
+  const [creating, setCreating] = useState(false);
   const rituals = game?.rituals ?? [];
   return (
     <Page>
-      <Header title="Ритуалы" action={() => setTitle('')} label="Добавить ритуал" />
+      <Header title={projects ? 'Мегапроекты' : 'Ритуалы'}
+        action={() => projects ? setCreating(true) : setTitle('')}
+        label={projects ? 'Добавить мегапроект' : 'Добавить ритуал'} />
+      <View style={ui.wrap}>
+        <Chip label="Ритуалы" selected={!projects} onPress={() => setProjects(false)} />
+        <Chip label="Мегапроекты" selected={projects} onPress={() => setProjects(true)} />
+      </View>
+      {projects ? <Projects creating={creating} close={() => setCreating(false)} /> : <>
       <View style={[ui.card, ui.panel]}>
         <View style={ui.between}>
           <Text style={ui.title}>Отметки на сегодня</Text>
@@ -40,6 +50,7 @@ export default function RitualsScreen() {
           }} />
         </Sheet>
       )}
+      </>}
     </Page>
   );
 }

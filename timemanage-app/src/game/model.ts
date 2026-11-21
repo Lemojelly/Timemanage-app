@@ -1,3 +1,6 @@
+import type { Companion, Interaction } from '../../data/companions';
+import type { Focus, Project } from './operations';
+
 export const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 export const categories = ['Учёба', 'Дела', 'Личное', 'Творчество'] as const;
 export const difficulties = [
@@ -25,7 +28,78 @@ export type Game = {
   coins: number;
   unlocked: string[];
   active: string;
+  loyalty: Record<string, number>;
+  projects: Project[];
+  reminders: boolean;
+  focus?: Focus;
 };
+
+export const interactions = {
+  coffee: { label: 'Угостить зловещим кофе', icon: 'cafe-outline', price: 10, points: 8 },
+  scheme: { label: 'Обсудить план захвата мира', icon: 'map-outline', price: 20, points: 18 },
+  artifact: { label: 'Подарить редкий артефакт', icon: 'gift-outline', price: 40, points: 38 },
+  praise: { label: 'Похвалить за харизму', icon: 'sparkles-outline', price: 5, points: 4 },
+} as const;
+
+const alliances = [
+  { points: 0, title: 'Случайные сообщники' },
+  { points: 25, title: 'Проверенные союзники' },
+  { points: 55, title: 'Мастера общего дела' },
+  { points: 100, title: 'Непобедимый синдикат' },
+];
+export const maxLoyalty = alliances[alliances.length - 1].points;
+
+export function allianceFor(points: number) {
+  const nextIndex = alliances.findIndex(tier => tier.points > points);
+  return nextIndex === -1
+    ? { current: alliances[alliances.length - 1], next: undefined }
+    : { current: alliances[nextIndex - 1], next: alliances[nextIndex] };
+}
+
+export function recruitPrice(game: Game, companion: Companion) {
+  return companion.freeAtLevel !== undefined && levelFor(game.xp) >= companion.freeAtLevel ? 0 : companion.price;
+}
+
+export function activateCompanion(game: Game, companion: Companion) {
+  if (game.active === companion.id) return;
+  const unlocked = game.unlocked.includes(companion.id);
+  const price = unlocked ? 0 : recruitPrice(game, companion);
+  if (price > 0 && price > game.coins) return;
+  return {
+    ...game,
+    active: companion.id,
+    coins: game.coins - price,
+    unlocked: unlocked ? game.unlocked : [...game.unlocked, companion.id],
+  };
+}
+
+export function applyInteraction(game: Game, id: string, action: Interaction) {
+  const { price, points } = interactions[action];
+  const current = game.loyalty[id] ?? 0;
+  if (game.active !== id || !game.unlocked.includes(id) || game.coins < price || current >= maxLoyalty) return;
+  return {
+    ...game,
+    coins: game.coins - price,
+    loyalty: { ...game.loyalty, [id]: Math.min(maxLoyalty, current + points) },
+  };
+}
+
+const previousIds: Record<string, string> = { curator: 'vex', observer: 'iskriks' };
+
+export function restoreCompanions(saved: Omit<Game, 'loyalty' | 'projects' | 'reminders'>
+  & Partial<Pick<Game, 'loyalty' | 'projects' | 'reminders'>>, roster: Companion[]): Game {
+  const starter = roster[0].id;
+  const updateId = (id: string) => Object.hasOwn(previousIds, id) ? previousIds[id] : id;
+  const unlocked = [...new Set([starter, ...saved.unlocked.map(updateId)])];
+  const active = updateId(saved.active);
+  const loyalty = Object.fromEntries(Object.entries(saved.loyalty ?? {}).flatMap(([id, points]) =>
+    Number.isFinite(points) && points >= 0 ? [[updateId(id), Math.min(maxLoyalty, Math.floor(points))]] : [],
+  ));
+  return {
+    ...saved, unlocked, loyalty, projects: saved.projects ?? [], reminders: saved.reminders ?? false,
+    active: unlocked.includes(active) && roster.some(item => item.id === active) ? active : starter,
+  };
+}
 
 const ranks = ['Начинающий пакостник', 'Мастер хитрых схем', 'Архитектор хаоса', 'Гений диванных заговоров'];
 export const xpPerLevel = 100;
@@ -67,7 +141,7 @@ export function streak(dates: string[], today: string) {
 export function initialGame(active: string): Game {
   const date = dateKey();
   return {
-    active, unlocked: [active], xp: 0, coins: 0,
+    active, unlocked: [active], loyalty: {}, projects: [], reminders: false, xp: 0, coins: 0,
     rituals: [{ id: 'starter-ritual', title: 'Коварно выпить стакан воды', dates: [] }],
     plans: [
       { id: 'starter-coffee', date, title: 'Захватить контроль над утренним кофе', start: '09:00', end: '09:15', category: 'Личное', difficulty: 0 },

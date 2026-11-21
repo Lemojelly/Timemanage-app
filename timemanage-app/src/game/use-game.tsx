@@ -3,8 +3,10 @@ import * as Haptics from 'expo-haptics';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { companions, type Emotion, pickLine, type Situation } from '../../data/companions';
-import { dateKey, difficulties, type Game, initialGame, levelFor, type Plan, type Reward, type Ritual, ritualReward } from './model';
+import { companions, type Emotion, type Interaction, pickLine, type Situation } from '../../data/companions';
+import { activateCompanion, applyInteraction, dateKey, difficulties, type Game, initialGame, levelFor, newId, type Plan, restoreCompanions, type Reward, type Ritual, ritualReward } from './model';
+import { focusReward, type FocusMinutes, type Project, projectProgress, toggleStage } from './operations';
+import { useReminders } from './reminders';
 
 
 const key = 'boss-lair:game-v1';
@@ -20,10 +22,20 @@ function useGameController() {
   const [feedback, setFeedback] = useState<Feedback>();
   const [storageError, setStorageError] = useState<'read' | 'write'>();
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [today, setToday] = useState(dateKey);
+  const [now, setNow] = useState(Date.now);
+  const today = dateKey(new Date(now));
   const companion = companions.find(item => item.id === game?.active) ?? companions[0];
+  const reminderStatus = useReminders(game?.reminders, game?.plans, companion);
 
-  function persist(next: Game) {
+  const speak = useCallback((situation: Situation, emotion: Emotion = 'normal', variables?: Parameters<typeof pickLine>[3]) => {
+    const state = current.current;
+    const active = companions.find(item => item.id === state?.active) ?? companions[0];
+    const line = pickLine(active, situation, previousLine.current, { level: levelFor(state?.xp ?? 0), ...variables });
+    previousLine.current = line;
+    setSpeech({ line, emotion });
+  }, []);
+
+  const persist = useCallback((next: Game) => {
     writes.current = writes.current.then(async () => {
       try {
         await storage.setItem(key, JSON.stringify(next));
@@ -32,29 +44,32 @@ function useGameController() {
         setStorageError('write');
       }
     });
-  }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     void storage.getItem(key).then(raw => {
       if (cancelled) return;
-      const next: Game = raw ? JSON.parse(raw) : initialGame(companions[0].id);
-      if (!next || !Array.isArray(next.plans) || !Array.isArray(next.rituals) || !Array.isArray(next.unlocked)
-        || !Number.isFinite(next.xp) || !Number.isFinite(next.coins) || typeof next.active !== 'string') {
+      const saved: Parameters<typeof restoreCompanions>[0] = raw ? JSON.parse(raw) : initialGame(companions[0].id);
+      if (!saved || !Array.isArray(saved.plans) || !Array.isArray(saved.rituals) || !Array.isArray(saved.unlocked)
+        || !saved.unlocked.every(id => typeof id === 'string')
+        || !Number.isFinite(saved.xp) || !Number.isFinite(saved.coins) || typeof saved.active !== 'string') {
         throw new Error('Invalid save');
       }
+      const next = restoreCompanions(saved, companions);
       current.current = next;
       setGame(next);
       setStorageError(undefined);
-      if (!raw) persist(next);
+      speak('greeting');
+      if (raw !== JSON.stringify(next)) persist(next);
     }).catch(() => {
       if (!cancelled) setStorageError('read');
     });
     return () => { cancelled = true; };
-  }, [loadAttempt]);
+  }, [loadAttempt, persist, speak]);
 
   useEffect(() => {
-    const update = () => setToday(dateKey());
+    const update = () => setNow(Date.now());
     const interval = setInterval(update, 15000);
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') update();
@@ -68,20 +83,13 @@ function useGameController() {
     return () => clearTimeout(timeout);
   }, [feedback]);
 
-  function commit(next: Game) {
+  const commit = useCallback((next: Game) => {
     current.current = next;
     setGame(next);
     persist(next);
-  }
+  }, [persist]);
 
-  const speak = useCallback((situation: Situation, emotion: Emotion = 'normal', variables?: Parameters<typeof pickLine>[3],
-    active = companion) => {
-    const line = pickLine(active, situation, previousLine.current, variables);
-    previousLine.current = line;
-    setSpeech({ line, emotion });
-  }, [companion]);
-
-  function reward(next: Game, amount: Reward, undo: boolean, title: string, situation: 'task' | 'ritual') {
+  const reward = useCallback((next: Game, amount: Reward, undo: boolean, title: string, situation: Situation) => {
     const multiplier = undo ? -1 : 1;
     const xp = next.xp + multiplier * amount.xp;
     const coins = next.coins + multiplier * amount.coins;
@@ -96,10 +104,59 @@ function useGameController() {
     setFeedback({ ...amount, rank: promoted ? level : undefined });
     speak(promoted ? 'rank' : situation, promoted ? 'surprised' : 'happy', { ...amount, level, task: title });
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-  }
+  }, [commit, speak]);
+
+  const finishFocus = useCallback(() => {
+    const state = current.current;
+    if (!state?.focus || state.focus.endsAt > Date.now()) return;
+    reward({ ...state, focus: undefined }, focusReward(state.focus.minutes), false, 'Спринт концентрации', 'focusDone');
+  }, [reward]);
+
+  const focusEnd = game?.focus?.endsAt;
+  useEffect(() => {
+    if (focusEnd === undefined) return;
+    const timeout = setTimeout(finishFocus, Math.max(0, focusEnd - Date.now()));
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') finishFocus(); });
+    return () => { clearTimeout(timeout); subscription.remove(); };
+  }, [finishFocus, focusEnd]);
 
   return {
-    game, companion, today, speech, speak, feedback, storageError,
+    game, companion, today, now, speech, speak, feedback, storageError, reminderStatus,
+    setReminders(enabled: boolean) {
+      const state = current.current;
+      if (state) commit({ ...state, reminders: enabled });
+    },
+    startFocus(minutes: FocusMinutes) {
+      const state = current.current;
+      if (!state || state.focus) return;
+      commit({ ...state, focus: { id: newId(), endsAt: Date.now() + minutes * 60000, minutes } });
+    },
+    cancelFocus() {
+      const state = current.current;
+      if (!state?.focus) return;
+      if (state.focus.endsAt <= Date.now()) finishFocus();
+      else commit({ ...state, focus: undefined });
+    },
+    addProject(project: Project) {
+      const state = current.current;
+      if (state) commit({ ...state, projects: [...state.projects, project] });
+    },
+    addStage(id: string, title: string) {
+      const state = current.current;
+      const project = state?.projects.find(item => item.id === id);
+      if (!state || !project || projectProgress(project).complete) return;
+      const updated = { ...project, stages: [...project.stages, { id: newId(), title, done: false }] };
+      commit({ ...state, projects: state.projects.map(item => item.id === id ? updated : item) });
+    },
+    markStage(projectId: string, stageId: string) {
+      const state = current.current;
+      const project = state?.projects.find(item => item.id === projectId);
+      if (!state || !project) return;
+      const result = toggleStage(project, stageId);
+      if (!result) return;
+      const projects = state.projects.map(item => item.id === projectId ? result.project : item);
+      reward({ ...state, projects }, result.amount, result.undo, result.title, result.bonus ? 'jackpot' : 'stage');
+    },
     retryStorage() {
       if (current.current) persist(current.current);
       else setLoadAttempt(attempt => attempt + 1);
@@ -137,7 +194,7 @@ function useGameController() {
       const ritual = state?.rituals.find(item => item.id === id);
       if (!state || !ritual) return;
       const date = dateKey();
-      setToday(date);
+      setNow(Date.now());
       const undo = ritual.dates.includes(date);
       const dates = undo ? ritual.dates.filter(item => item !== date) : [...ritual.dates, date];
       const rituals = state.rituals.map(item => item.id === id ? { ...item, dates } : item);
@@ -146,15 +203,22 @@ function useGameController() {
     selectCompanion(id: string) {
       const state = current.current;
       const item = companions.find(candidate => candidate.id === id);
-      if (!state || !item) return;
-      const unlocked = state.unlocked.includes(id);
-      if (!unlocked && state.coins < item.price) return;
-      commit({
-        ...state, active: id,
-        coins: state.coins - (unlocked ? 0 : item.price),
-        unlocked: unlocked ? state.unlocked : [...state.unlocked, id],
-      });
-      speak('greeting', 'normal', undefined, item);
+      if (!state || !item) return false;
+      const next = activateCompanion(state, item);
+      if (!next) return false;
+      const recruited = !state.unlocked.includes(id);
+      commit(next);
+      speak(recruited ? 'recruit' : 'greeting', recruited ? 'surprised' : 'normal');
+      return true;
+    },
+    interact(id: string, action: Interaction) {
+      const state = current.current;
+      if (!state) return;
+      const next = applyInteraction(state, id, action);
+      if (!next) return;
+      commit(next);
+      speak(action, action === 'artifact' ? 'surprised' : 'happy');
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     },
   };
 }

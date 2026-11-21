@@ -26,30 +26,30 @@ export function Page({ children }: { children: ReactNode }) {
     </SafeAreaView>
   );
 }
-export function Header({ title, action, label }: { title: string; action?: () => void; label?: string }) {
+export function Header({ title, action, label, accent }: { title: string; action?: () => void; label?: string; accent?: string }) {
   return (
     <View style={ui.between}>
       <Text accessibilityRole="header" style={ui.heading}>{title}</Text>
-      {action && <IconButton name="add" label={label ?? 'Добавить'} onPress={action} primary />}
+      {action && <IconButton name="add" label={label ?? 'Добавить'} onPress={action} primary accent={accent} />}
     </View>
   );
 }
-export function IconButton({ name, label, onPress, primary = false }: {
-  name: IconName; label: string; onPress: () => void; primary?: boolean;
+export function IconButton({ name, label, onPress, primary = false, accent = color.purple }: {
+  name: IconName; label: string; onPress: () => void; primary?: boolean; accent?: string;
 }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => [ui.iconButton, primary && ui.primary, pressed && ui.pressed]}>
+      style={({ pressed }) => [ui.iconButton, primary && { backgroundColor: accent }, pressed && ui.pressed]}>
       <Icon name={name} tint={primary ? color.bg : color.lilac} />
     </Pressable>
   );
 }
-export function Button({ label, onPress, secondary = false, disabled = false }: {
-  label: string; onPress: () => void; secondary?: boolean; disabled?: boolean;
+export function Button({ label, onPress, secondary = false, disabled = false, accent = color.purple }: {
+  label: string; onPress: () => void; secondary?: boolean; disabled?: boolean; accent?: string;
 }) {
   return (
     <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
-      style={({ pressed }) => [ui.button, secondary ? ui.secondary : ui.primary, (pressed || disabled) && ui.pressed]}>
+      style={({ pressed }) => [ui.button, secondary ? ui.secondary : { backgroundColor: accent }, (pressed || disabled) && ui.pressed]}>
       <Text style={[ui.buttonText, secondary && ui.title]}>{label}</Text>
     </Pressable>
   );
@@ -62,14 +62,15 @@ export function Checkbox({ checked, label, onPress }: { checked: boolean; label:
     </Pressable>
   );
 }
-export function Avatar({ companion, emotion = 'normal', size = 56 }: {
-  companion: Companion; emotion?: Emotion; size?: number;
+export function Avatar({ companion, emotion = 'normal', size = 56, locked = false }: {
+  companion: Companion; emotion?: Emotion; size?: number; locked?: boolean;
 }) {
   const source = companion.avatar[emotion] ?? companion.avatar.normal;
   return (
-    <View style={[ui.avatar, { width: size, height: size, borderColor: companion.accent }]}>
-      {source ? <Image source={source} style={ui.full} resizeMode="cover" /> :
-        <Icon name={companion.icon} size={size * 0.48} tint={companion.accent} />}
+    <View style={[ui.avatar, { width: size, height: size, borderColor: locked ? color.line : companion.accent }]}>
+      {locked ? <Icon name="person" size={size * 0.56} tint={color.line} /> :
+        source ? <Image source={source} style={ui.full} resizeMode="cover" /> :
+          <Icon name={companion.icon} size={size * 0.48} tint={companion.highlight} />}
     </View>
   );
 }
@@ -91,9 +92,9 @@ export function BossPanel() {
     return () => animation.stop();
   }, [level, value, xp]);
   return (
-    <View style={[ui.card, ui.panel]}>
+    <View style={[ui.card, ui.panel, { borderTopColor: companion.accent }]}>
       <View style={ui.between}>
-        <Text style={ui.badge}>БОСС · УР. {level}</Text>
+        <Text style={[ui.badge, { color: companion.highlight }]}>БОСС · УР. {level}</Text>
         <View style={ui.row}>
           <Icon name="diamond-outline" tint={color.lime} size={17} />
           <Text style={ui.reward}>{game?.coins ?? 0} Кристаллов</Text>
@@ -105,12 +106,12 @@ export function BossPanel() {
         <Text style={ui.muted}>{xp % xpPerLevel} / {xpPerLevel} XP</Text>
       </View>
       <View accessibilityRole="progressbar" accessibilityValue={{ now: xp % xpPerLevel, min: 0, max: xpPerLevel }} style={ui.track}>
-        <Animated.View style={[ui.bar, { width: value.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+        <Animated.View style={[ui.bar, { backgroundColor: companion.accent, width: value.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
       </View>
       <View style={ui.row}>
         <Avatar companion={companion} emotion={speech?.emotion} />
         <View style={[ui.bubble, { borderLeftColor: companion.accent }]}>
-          <Text style={[ui.badge, { color: companion.accent }]}>{companion.name}</Text>
+          <Text style={[ui.badge, { color: companion.highlight }]}>{companion.name}</Text>
           <Text accessibilityLiveRegion="polite" style={ui.body}>{speech?.line ?? '…'}</Text>
         </View>
       </View>
@@ -212,7 +213,6 @@ export const ui = StyleSheet.create({
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: color.inset },
   button: { minHeight: 44, paddingHorizontal: 13, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   buttonText: { color: color.bg, fontSize: 15, fontWeight: '800', textAlign: 'center' },
-  primary: { backgroundColor: color.purple },
   secondary: { backgroundColor: color.inset, borderWidth: 1, borderColor: color.line },
   earned: { backgroundColor: color.lime },
   pressed: { opacity: 0.65 },
