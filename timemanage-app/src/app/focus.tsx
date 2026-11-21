@@ -7,7 +7,7 @@ import { CompanionScene } from '../components/lair-scene';
 import { type Focus, focusDuration, focusLimits, focusMinutes, focusPhase, focusReward, validFocus } from '../game/operations';
 import { useGame } from '../game/use-game';
 
-const focusBackground = require('../../assets/images/companions/observatory.png');
+const focusBackground = require('../../assets/images/companions/background_beta.png');
 
 function formatClock(seconds: number) {
   return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':');

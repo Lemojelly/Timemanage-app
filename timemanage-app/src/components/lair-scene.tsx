@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
 import { AccessibilityInfo, Animated, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -26,7 +27,7 @@ export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof gl
   </View>;
 }
 
-const observatory = require('../../assets/images/companions/observatory.png');
+const observatory = require('../../assets/images/companions/background_beta.png');
 
 export function CompanionScene({ companion, emotion, line, compact = false, background = observatory, focusing = false }: {
   companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; background?: ImageSourcePropType; focusing?: boolean;
@@ -65,6 +66,7 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
     const next = pickLine(companion, kind, previous.current);
     previous.current = next;
     setReaction({ line: next, pet: kind === 'pet' });
+    if (kind === 'pet') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     clearTimeout(reactionTimer.current);
     reactionTimer.current = setTimeout(() => setReaction(undefined), 3800);
     if (reduced || focusing) return;

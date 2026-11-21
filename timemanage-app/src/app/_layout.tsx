@@ -1,9 +1,10 @@
 import { useFonts } from 'expo-font';
+import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, Tabs, ThemeProvider } from 'expo-router';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentProps, useState } from 'react';
-import { ActivityIndicator, Animated, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Button, color, FeedbackOverlay, Icon, IconButton, Page, ui } from '../components/game-ui';
@@ -82,9 +83,10 @@ export default function Layout() {
   });
   if (!loaded && !error) return null;
   return (
-    <GestureHandlerRootView style={ui.flex}>
+    <GestureHandlerRootView style={[ui.flex, { backgroundColor: color.card }]}>
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
+        {Platform.OS === 'android' && <NavigationBar style="light" />}
         <GameProvider><Navigation /></GameProvider>
       </ThemeProvider>
     </GestureHandlerRootView>

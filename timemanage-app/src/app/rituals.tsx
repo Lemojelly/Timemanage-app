@@ -3,17 +3,18 @@ import { Text, View } from 'react-native';
 
 import { Button, Checkbox, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
 import { Projects } from '../components/projects';
+import { RitualsCompanion } from '../components/rituals-companion';
 import { newId, ritualReward, streak } from '../game/model';
 import { useGame } from '../game/use-game';
 
 export default function RitualsScreen() {
-  const { game, today, addRitual, toggleRitual } = useGame();
+  const { game, companion, today, addRitual, toggleRitual } = useGame();
   const [title, setTitle] = useState<string>();
   const [projects, setProjects] = useState(false);
   const [creating, setCreating] = useState(false);
   const rituals = game?.rituals ?? [];
   return (
-    <Page>
+    <Page overlay={<RitualsCompanion key={companion.id + String(projects)} companion={companion} projects={projects} />}>
       <View style={ui.between}>
         <View style={[ui.wrap, ui.flex]}>
           <Chip label="Ритуалы" selected={!projects} onPress={() => setProjects(false)} />

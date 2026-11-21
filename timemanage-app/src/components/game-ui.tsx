@@ -22,18 +22,26 @@ export function Icon({ name, size = 22, tint = color.lilac }: { name: IconName; 
 const PageScroll = createContext<ReturnType<typeof Gesture.Native> | null>(null);
 export const usePageScroll = () => useContext(PageScroll);
 
-export function Page({ children, fill = false, safeTop = false }: { children: ReactNode; fill?: boolean; safeTop?: boolean }) {
+export function Page({ children, fill = false, safeTop = false, overlay }: {
+  children: ReactNode; fill?: boolean; safeTop?: boolean; overlay?: ReactNode;
+}) {
   const [scrollGesture] = useState(() => Gesture.Native());
+  const [overlayHeight, setOverlayHeight] = useState(0);
   return (
     <SafeAreaView edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']} style={ui.screen}>
       <TerminalGrid />
       <PageScroll.Provider value={scrollGesture}>
         <GestureDetector gesture={scrollGesture} touchAction="pan-y">
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[ui.scroll, fill && ui.grow]}>
+          <ScrollView keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[ui.scroll, fill && ui.grow, Boolean(overlay) && { paddingBottom: 34 + overlayHeight }]}>
             <View style={[ui.content, fill && ui.grow]}>{children}</View>
           </ScrollView>
         </GestureDetector>
       </PageScroll.Provider>
+      {overlay && <View pointerEvents="box-none" style={ui.pageOverlay}
+        onLayout={({ nativeEvent }) => setOverlayHeight(nativeEvent.layout.height)}>
+        {overlay}
+      </View>}
     </SafeAreaView>
   );
 }
@@ -85,9 +93,11 @@ export function EnergyMeter({ current, max, tint, label, animated }: {
   );
 }
 
-export function CommsBubble({ children, tint, toward = 'left' }: { children: ReactNode; tint: string; toward?: 'left' | 'down' }) {
+export function CommsBubble({ children, tint, toward = 'left', pointerEvents }: {
+  children: ReactNode; tint: string; toward?: 'left' | 'down'; pointerEvents?: ViewProps['pointerEvents'];
+}) {
   return (
-    <View style={[ui.bubble, toward === 'left' ? ui.bubbleInline : ui.bubbleScene,
+    <View pointerEvents={pointerEvents} style={[ui.bubble, toward === 'left' ? ui.bubbleInline : ui.bubbleScene,
       { borderColor: tint + 'A0', boxShadow: `0px 0px 10px ${tint}28` }]}>
       <View pointerEvents="none" style={[ui.connector, toward === 'left' ? ui.connectorLeft : ui.connectorDown,
         { borderColor: tint + 'A0' }]} />
@@ -142,7 +152,7 @@ export function CompanionSprite({ companion, emotion = 'normal' }: { companion: 
   const source = companion.avatar[emotion] ?? companion.avatar.normal;
   return source ? <Image source={source} style={ui.full} resizeMode="contain" /> : <Avatar companion={companion} size={96} />;
 }
-export function BossPanel() {
+export function BossPanel({ onOpenDossier }: { onOpenDossier: () => void }) {
   const { game, companion, speech } = useGame();
   const xp = game?.xp ?? 0;
   const level = levelFor(xp);
@@ -175,7 +185,10 @@ export function BossPanel() {
       </View>
       <EnergyMeter current={xp % xpPerLevel} max={xpPerLevel} tint={companion.accent} label="Коварство" animated={value} />
       <View style={ui.row}>
-        <Avatar companion={companion} emotion={speech?.emotion} />
+        <PixelPressable accessibilityRole="button" accessibilityLabel={`Открыть досье: ${companion.name}`}
+          onPress={onOpenDossier}>
+          <Avatar companion={companion} emotion={speech?.emotion} />
+        </PixelPressable>
         <CommsBubble tint={companion.accent}>
           <Text style={[ui.badge, { color: companion.highlight }]}>{companion.name}</Text>
           <Text accessibilityLiveRegion="polite" style={ui.body}>{speech?.line ?? '…'}</Text>
@@ -258,6 +271,7 @@ export function FeedbackOverlay() {
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   scroll: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 34 },
+  pageOverlay: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   content: { width: '100%', maxWidth: 620, alignSelf: 'center', gap: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },

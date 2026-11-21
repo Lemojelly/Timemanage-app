@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+
+import { companions, type Companion, pickLine } from '../../data/companions';
+import { Avatar, Checkbox, color, CommsBubble, CompanionSprite, Sheet, ui } from './game-ui';
+
+const particles = [
+  [-64, -30], [-50, -58], [-27, -65], [-9, -48], [10, -61], [23, -39],
+  [-53, 5], [-27, 13], [21, -10],
+];
+const palette = [color.gold, color.lilac, color.pink, '#89E6D0'];
+
+export function CompletionCheckbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+  const previous = useRef(checked);
+  const [burst] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const started = checked && !previous.current;
+    previous.current = checked;
+    if (!started || reduced) return;
+    burst.setValue(0);
+    const animation = Animated.timing(burst, { toValue: 1, duration: 620, useNativeDriver: true, isInteraction: false });
+    animation.start();
+    return () => { animation.stop(); burst.setValue(0); };
+  }, [burst, checked, reduced]);
+
+  const opacity = burst.interpolate({ inputRange: [0, 0.06, 0.63, 1], outputRange: [0, 1, 1, 0] });
+  return (
+    <View style={styles.check}>
+      <Checkbox checked={checked} label={label} onPress={onPress} />
+      {!reduced && <Animated.View pointerEvents="none" style={[styles.burst, { opacity }]}>
+        {particles.map(([x, y], index) => <Animated.View key={index} style={[styles.particle, {
+          backgroundColor: palette[index % palette.length],
+          transform: [
+            { translateX: burst.interpolate({ inputRange: [0, 1], outputRange: [0, x] }) },
+            { translateY: burst.interpolate({ inputRange: [0, 0.63, 1], outputRange: [0, y, y + 13] }) },
+            { rotate: burst.interpolate({ inputRange: [0, 1], outputRange: ['0deg', index % 2 ? '190deg' : '-120deg'] }) },
+          ],
+        }]} />)}
+      </Animated.View>}
+    </View>
+  );
+}
+
+export function OverdueMessage({ companion, title }: { companion: Companion; title: string }) {
+  const [line] = useState(() => pickLine(companion, 'overdue', undefined, { task: title }));
+  return (
+    <View style={[ui.row, styles.overdue]}>
+      <Avatar companion={companion} size={32} />
+      <CommsBubble tint={companion.accent}>
+        <Text style={ui.error}>Просрочено</Text>
+        <Text style={ui.muted}>{line}</Text>
+      </CommsBubble>
+    </View>
+  );
+}
+
+export function CompanionDossier({ companion, close }: { companion: Companion; close: () => void }) {
+  const { dossier } = companion;
+  const fields = [
+    { label: 'Лор', value: dossier.lore },
+    { label: 'Любимое злодеяние', value: dossier.favorite },
+    { label: 'Главная слабость', value: dossier.weakness },
+    { label: 'Уровень угрозы', value: dossier.threat },
+  ];
+  return (
+    <Sheet title="Досье компаньона" onClose={close}>
+      <View style={styles.identity}>
+        <View style={[styles.sprite, { borderColor: companion.accent + '80' }]}>
+          <CompanionSprite companion={companion} />
+        </View>
+        <Text style={[ui.rank, ui.center]}>{companion.name}</Text>
+        <Text style={[ui.muted, ui.center, { color: companion.highlight }]}>{companion.title}</Text>
+      </View>
+      {fields.map(({ label, value }) => <View key={label} style={styles.entry}>
+        <Text style={ui.title}>{label}</Text>
+        <Text style={ui.body}>{value}</Text>
+      </View>)}
+      <View style={ui.stack}>
+        <Text style={ui.title}>Взаимоотношения с компаньонами</Text>
+        {companions.filter(item => dossier.relations[item.id]).map(item => (
+          <View key={item.id} style={styles.entry}>
+            <Text style={[ui.muted, { color: item.highlight }]}>{item.name}</Text>
+            <Text style={ui.body}>{dossier.relations[item.id]}</Text>
+          </View>
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  check: { zIndex: 1 },
+  burst: { position: 'absolute', top: '50%', left: '50%', width: 0, height: 0 },
+  particle: { position: 'absolute', width: 5, height: 5, left: -2, top: -2 },
+  overdue: { paddingHorizontal: 16, paddingBottom: 14 },
+  identity: { alignItems: 'center', gap: 8 },
+  sprite: { width: '100%', height: 210, borderWidth: 1, borderRadius: 8, backgroundColor: color.inset,
+    alignItems: 'center', justifyContent: 'center' },
+  entry: { gap: 5 },
+});

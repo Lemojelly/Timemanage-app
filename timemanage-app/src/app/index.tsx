@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
-import { BossPanel, Button, Checkbox, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
+import { BossPanel, Button, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
+import { CompanionDossier, CompletionCheckbox, OverdueMessage } from '../components/plan-details';
 import { categories, dayOffset, days, difficulties, newId, type Plan, streak, timePattern, weekFor } from '../game/model';
 import { criticalProject, deadlineAt } from '../game/operations';
 import { useGame } from '../game/use-game';
@@ -64,6 +65,7 @@ export default function PlansScreen() {
   const checkIns = game?.checkIns ?? [];
   const [selected, setSelected] = useState<string>();
   const [editor, setEditor] = useState<{ plan: Plan; existing: boolean }>();
+  const [dossierOpen, setDossierOpen] = useState(false);
   const critical = game?.projects.filter(project => criticalProject(project, now))
     .sort((a, b) => deadlineAt(a) - deadlineAt(b))[0];
   const date = selected ?? today;
@@ -82,7 +84,7 @@ export default function PlansScreen() {
 
   return (
     <Page>
-      <BossPanel />
+      <BossPanel onOpenDossier={() => setDossierOpen(true)} />
       <TerminalCard style={ui.panel}>
         <View style={ui.between}>
           <Text style={[ui.title, ui.flex]}>Ежедневная отметка</Text>
@@ -123,17 +125,22 @@ export default function PlansScreen() {
         <Button label="Добавить операцию" secondary onPress={add} />
       </TerminalCard>}
       {plans.map(plan => (
-        <TerminalCard key={plan.id} style={styles.plan}>
-          <PixelPressable accessibilityRole="button" accessibilityLabel={`Изменить операцию: ${plan.title}`}
-            onPress={() => setEditor({ existing: true, plan })} style={({ pressed }) => [styles.details, pressed && ui.pressed]}>
-            <Text style={ui.badge}>{plan.start} — {plan.end}</Text>
-            <Text style={ui.title}>{plan.title}</Text>
-            <Text style={ui.muted}>{plan.category} · {difficulties[plan.difficulty].label}</Text>
-          </PixelPressable>
-          <Checkbox checked={Boolean(plan.completed)} label={plan.title} onPress={() => togglePlan(plan.id)} />
+        <TerminalCard key={plan.id}>
+          <View style={styles.plan}>
+            <PixelPressable accessibilityRole="button" accessibilityLabel={`Изменить операцию: ${plan.title}`}
+              onPress={() => setEditor({ existing: true, plan })} style={({ pressed }) => [styles.details, pressed && ui.pressed]}>
+              <Text style={ui.badge}>{plan.start} — {plan.end}</Text>
+              <Text style={ui.title}>{plan.title}</Text>
+              <Text style={ui.muted}>{plan.category} · {difficulties[plan.difficulty].label}</Text>
+            </PixelPressable>
+            <CompletionCheckbox checked={Boolean(plan.completed)} label={plan.title} onPress={() => togglePlan(plan.id)} />
+          </View>
+          {!plan.completed && new Date(`${plan.date}T${plan.end}:00`).getTime() <= now &&
+            <OverdueMessage key={`${companion.id}:${plan.title}`} companion={companion} title={plan.title} />}
         </TerminalCard>
       ))}
       {editor && <PlanEditor plan={editor.plan} existing={editor.existing} onClose={() => setEditor(undefined)} />}
+      {dossierOpen && <CompanionDossier companion={companion} close={() => setDossierOpen(false)} />}
     </Page>
   );
 }
