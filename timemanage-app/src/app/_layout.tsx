@@ -1,18 +1,46 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, Tabs, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, Text } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Button, color, FeedbackOverlay, Icon, Page, ui } from '../components/game-ui';
+import { GameProvider, useGame } from '../game/use-game';
 
-SplashScreen.preventAutoHideAsync();
+const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: color.bg, card: color.card, border: color.line } };
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function Navigation() {
+  const { game, storageError, retryStorage } = useGame();
+  if (!game) {
+    return (
+      <Page>
+        {storageError ? <>
+          <Text style={ui.title}>Не удалось открыть сохранение</Text>
+          <Button label="Повторить" onPress={retryStorage} />
+        </> : <ActivityIndicator color={color.purple} accessibilityLabel="Загрузка сохранения" />}
+      </Page>
+    );
+  }
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <>
+      <Tabs screenOptions={{
+        headerShown: false,
+        tabBarStyle: { backgroundColor: color.card, borderTopColor: color.line },
+        tabBarActiveTintColor: color.lilac,
+        tabBarInactiveTintColor: color.muted,
+      }}>
+        <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ color, size }) => <Icon name="calendar-outline" tint={color} size={size} /> }} />
+        <Tabs.Screen name="rituals" options={{ title: 'Ритуалы', tabBarIcon: ({ color, size }) => <Icon name="flame-outline" tint={color} size={size} /> }} />
+        <Tabs.Screen name="lair" options={{ title: 'Логово', tabBarIcon: ({ color, size }) => <Icon name="skull-outline" tint={color} size={size} /> }} />
+      </Tabs>
+      <FeedbackOverlay />
+    </>
+  );
+}
+
+export default function Layout() {
+  return (
+    <ThemeProvider value={theme}>
+      <StatusBar style="light" />
+      <GameProvider><Navigation /></GameProvider>
     </ThemeProvider>
   );
 }
