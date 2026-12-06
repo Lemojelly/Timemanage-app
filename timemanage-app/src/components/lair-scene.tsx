@@ -29,8 +29,8 @@ export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof gl
 
 const observatory = require('../../assets/images/companions/background_beta.png');
 
-export function CompanionScene({ companion, emotion, line, compact = false, background = observatory, focusing = false }: {
-  companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; background?: ImageSourcePropType; focusing?: boolean;
+export function CompanionScene({ companion, emotion = 'normal', line, compact = false, background = observatory, focusing = false, lair = false }: {
+  companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; background?: ImageSourcePropType; focusing?: boolean; lair?: boolean;
 }) {
   const [idle] = useState(() => new Animated.Value(0));
   const [bounce] = useState(() => new Animated.Value(0));
@@ -111,6 +111,11 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
   const float = idle.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
   const shimmer = idle.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.9] });
   const message = reaction?.line ?? line;
+  const spriteEmotion = reaction?.pet ? 'happy' : emotion;
+  const reactionVariant = reaction?.pet ? 'pet' : focusing ? 'focus' : undefined;
+  const hasReactionSprite = reactionVariant && companion.avatar[reactionVariant];
+  const hasEmotionSprite = spriteEmotion !== 'normal' && companion.avatar[spriteEmotion];
+  const lairIdle = lair && !!companion.avatar.lairIdle && !hasReactionSprite && !hasEmotionSprite;
 
   return (
     <View style={[styles.scene, compact && styles.compact, { borderColor: companion.accent + '85', boxShadow: `0px 0px 13px ${companion.accent}30` }]}>
@@ -124,10 +129,11 @@ export function CompanionScene({ companion, emotion, line, compact = false, back
       </View>}
       <GestureDetector gesture={pan} touchAction="none">
         <Pressable accessibilityRole="button" accessibilityLabel={`Позвать персонажа ${companion.name}`}
-          onPress={() => { if (Date.now() - dragEnd.current > 250) reactTo('tap'); }} style={styles.pet}>
+          onPress={() => { if (Date.now() - dragEnd.current > 250) reactTo('tap'); }}
+          style={[styles.pet, lairIdle && styles.lairIdleSprite]}>
           <Animated.View style={[ui.full, styles.center, { transform: [{ translateY: float }, { translateY: bounce }] }]}>
-            <CompanionSprite companion={companion} emotion={reaction?.pet ? 'happy' : emotion}
-              variant={reaction?.pet ? 'pet' : focusing ? 'focus' : undefined} />
+            <CompanionSprite companion={companion} emotion={spriteEmotion}
+              variant={lairIdle ? 'lairIdle' : reactionVariant} />
           </Animated.View>
         </Pressable>
       </GestureDetector>
@@ -143,6 +149,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: color.line, borderRadius: 12 },
   compact: { minHeight: 238, maxHeight: 355, aspectRatio: 1.18, flexGrow: 0 },
   pet: { position: 'absolute', bottom: 10, left: '10%', width: '80%', height: '76%' },
+  lairIdleSprite: { left: 0, width: '100%', height: '95%' },
   heart: { position: 'absolute', right: '18%', top: '44%' },
   center: { justifyContent: 'center', alignItems: 'center' },
   spark: { position: 'absolute', width: 5, height: 5, backgroundColor: pixelPalette.bright },

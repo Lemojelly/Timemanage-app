@@ -53,7 +53,7 @@ export default function LairScreen() {
           </View>
         </TerminalCard>
 
-        <CompanionScene key={companion.id} companion={companion} emotion={speech?.emotion} line={speech?.line} />
+        <CompanionScene key={companion.id} companion={companion} emotion={speech?.emotion} line={speech?.line} lair />
 
         {!full && !canAffordInteraction && <Text style={ui.muted}>Кристаллы начисляются за выполненные планы и ритуалы.</Text>}
         {full && <Text style={ui.reward} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Макс. лояльность · действия бесплатны</Text>}
