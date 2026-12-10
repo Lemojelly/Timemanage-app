@@ -5,7 +5,6 @@ import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { type Companion, type Emotion, pickLine } from '../../data/companions';
-import { beginStroke, isPetStroke, moveStroke, type PetStroke } from '../game/pet-stroke';
 import { color, CommsBubble, CompanionSprite, ui, usePageScroll } from './game-ui';
 
 const glyphs = {
@@ -29,17 +28,16 @@ export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof gl
 
 const observatory = require('../../assets/images/companions/background_beta.png');
 
-export function CompanionScene({ companion, emotion = 'normal', line, compact = false, background = observatory, focusing = false, lair = false }: {
-  companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; background?: ImageSourcePropType; focusing?: boolean; lair?: boolean;
+export function CompanionScene({ companion, emotion = 'normal', line, compact = false, background = observatory, focusing = false,
+  translucentDialogue = false }: {
+  companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; background?: ImageSourcePropType; focusing?: boolean;
+  translucentDialogue?: boolean;
 }) {
   const [idle] = useState(() => new Animated.Value(0));
-  const [bounce] = useState(() => new Animated.Value(0));
   const [reduced, setReduced] = useState(true);
   const [reaction, setReaction] = useState<{ line: string; pet: boolean }>();
   const scrollGesture = usePageScroll();
   const dragEnd = useRef(0);
-  const axis = useRef<'x' | 'y'>('x');
-  const stroke = useRef<PetStroke>(undefined);
   const previous = useRef<string>(undefined);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
@@ -58,8 +56,8 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
       Animated.timing(idle, { toValue: 0, duration: 1000, useNativeDriver: true, isInteraction: false }),
     ]));
     motion.start();
-    return () => { motion.stop(); idle.setValue(0); bounce.stopAnimation(); bounce.setValue(0); };
-  }, [bounce, idle, reduced]));
+    return () => { motion.stop(); idle.setValue(0); };
+  }, [idle, reduced]));
 
   const reactTo = useCallback((action: 'tap' | 'pet') => {
     const kind = focusing ? 'focusNudge' : action;
@@ -69,38 +67,17 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
     if (kind === 'pet') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     clearTimeout(reactionTimer.current);
     reactionTimer.current = setTimeout(() => setReaction(undefined), 3800);
-    if (reduced || focusing) return;
-    bounce.stopAnimation();
-    bounce.setValue(0);
-    Animated.sequence([
-      Animated.timing(bounce, { toValue: -16, duration: 140, useNativeDriver: true }),
-      Animated.timing(bounce, { toValue: 0, duration: 210, useNativeDriver: true }),
-    ]).start();
-  }, [bounce, companion, focusing, reduced]);
+  }, [companion, focusing]);
 
   // Gesture Handler registers these callbacks here and runs them later on the JS thread.
   /* eslint-disable react-hooks/refs, react-hooks/purity */
   const pan = useMemo(() => {
     const gesture = Gesture.Pan().minDistance(8).maxPointers(1).runOnJS(true)
-      .onStart(event => {
+      .onStart(() => {
         dragEnd.current = Number.POSITIVE_INFINITY;
-        axis.current = Math.abs(event.translationX) >= Math.abs(event.translationY) ? 'x' : 'y';
-        if (focusing) reactTo('tap');
-        else stroke.current = beginStroke(0, Date.now());
+        reactTo(focusing ? 'tap' : 'pet');
       })
-      .onUpdate(event => {
-        if (!stroke.current) return;
-        const position = axis.current === 'x' ? event.translationX : event.translationY;
-        const next = moveStroke(stroke.current, position, Date.now());
-        stroke.current = next;
-        if (isPetStroke(next)) {
-          stroke.current = undefined;
-          reactTo('pet');
-        }
-      })
-      .onEnd(() => { dragEnd.current = Date.now(); })
       .onFinalize(() => {
-        stroke.current = undefined;
         if (dragEnd.current === Number.POSITIVE_INFINITY) dragEnd.current = Date.now();
       });
     if (scrollGesture) gesture.blocksExternalGesture(scrollGesture);
@@ -108,14 +85,14 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
   }, [focusing, reactTo, scrollGesture]);
   /* eslint-enable react-hooks/refs, react-hooks/purity */
 
-  const float = idle.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
   const shimmer = idle.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.9] });
   const message = reaction?.line ?? line;
   const spriteEmotion = reaction?.pet ? 'happy' : emotion;
   const reactionVariant = reaction?.pet ? 'pet' : focusing ? 'focus' : undefined;
-  const hasReactionSprite = reactionVariant && companion.avatar[reactionVariant];
-  const hasEmotionSprite = spriteEmotion !== 'normal' && companion.avatar[spriteEmotion];
-  const lairIdle = lair && !!companion.avatar.lairIdle && !hasReactionSprite && !hasEmotionSprite;
+  const hasSceneIdle = !!companion.avatar.sceneIdle;
+  const spriteVariant = hasSceneIdle && !(reactionVariant && companion.avatar[reactionVariant])
+    ? 'sceneIdle'
+    : reactionVariant;
 
   return (
     <View style={[styles.scene, compact && styles.compact, { borderColor: companion.accent + '85', boxShadow: `0px 0px 13px ${companion.accent}30` }]}>
@@ -123,18 +100,18 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
       <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkLeft, { opacity: shimmer }]} />
       <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkRight, { opacity: idle }]} />
       {message && <View pointerEvents="none" style={styles.quote}>
-        <CommsBubble tint={companion.accent} toward="down">
+        <CommsBubble tint={companion.accent} toward="down" translucent={translucentDialogue}>
           <Text accessibilityLiveRegion="polite" style={ui.body}>{message}</Text>
         </CommsBubble>
       </View>}
       <GestureDetector gesture={pan} touchAction="none">
         <Pressable accessibilityRole="button" accessibilityLabel={`Позвать персонажа ${companion.name}`}
           onPress={() => { if (Date.now() - dragEnd.current > 250) reactTo('tap'); }}
-          style={[styles.pet, lairIdle && styles.lairIdleSprite]}>
-          <Animated.View style={[ui.full, styles.center, { transform: [{ translateY: float }, { translateY: bounce }] }]}>
+          style={[styles.pet, hasSceneIdle && styles.fullSprite]}>
+          <View style={[ui.full, styles.center]}>
             <CompanionSprite companion={companion} emotion={spriteEmotion}
-              variant={lairIdle ? 'lairIdle' : reactionVariant} />
-          </Animated.View>
+              variant={spriteVariant} />
+          </View>
         </Pressable>
       </GestureDetector>
       {reaction?.pet && <View pointerEvents="none" style={styles.heart}><PixelGlyph action="heart" tint={color.pink} /></View>}
@@ -149,7 +126,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: color.line, borderRadius: 12 },
   compact: { minHeight: 238, maxHeight: 355, aspectRatio: 1.18, flexGrow: 0 },
   pet: { position: 'absolute', bottom: 10, left: '10%', width: '80%', height: '76%' },
-  lairIdleSprite: { left: 0, width: '100%', height: '95%' },
+  fullSprite: { left: 0, width: '100%', height: '95%' },
   heart: { position: 'absolute', right: '18%', top: '44%' },
   center: { justifyContent: 'center', alignItems: 'center' },
   spark: { position: 'absolute', width: 5, height: 5, backgroundColor: pixelPalette.bright },

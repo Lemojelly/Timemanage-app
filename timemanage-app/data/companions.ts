@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 export type Emotion = 'normal' | 'happy' | 'surprised';
-export type AvatarVariant = 'focus' | 'plans' | 'pet' | 'lairIdle';
+export type AvatarVariant = 'focus' | 'plans' | 'pet' | 'sceneIdle';
 export type Interaction = 'coffee' | 'scheme' | 'artifact' | 'praise';
 export type Situation = Interaction | 'greeting' | 'task' | 'ritual' | 'rank' | 'empty' | 'deadline' | 'recruit'
   | 'critical' | 'reminderTitle' | 'reminder' | 'focus' | 'focusDone' | 'tap' | 'pet' | 'focusNudge' | 'stage' | 'jackpot' | 'overdue' | 'ritualTip' | 'projectTip';
@@ -54,7 +54,9 @@ export const companions: Companion[] = [
     // Поля normal, happy, surprised отвечают за обычный, довольный и удивлённый портреты.
     avatar: {
       normal: require('../assets/images/companions/vex.png'),
-      lairIdle: require('../assets/images/companions/vex-lair-idle.png'),
+      sceneIdle: require('../assets/images/companions/vex-afk.gif'),
+      pet: require('../assets/images/companions/vex-pat.gif'),
+      focus: require('../assets/images/companions/vex-work.gif'),
     },
     // Цена вербовки в Кристаллах. Первый персонаж доступен с начала игры.
     price: 0,

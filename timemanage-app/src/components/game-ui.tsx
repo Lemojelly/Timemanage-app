@@ -1,5 +1,6 @@
 import { PixelPressable } from './pixel-pressable';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image as ExpoImage } from 'expo-image';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, type ColorValue, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, useWindowDimensions, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -93,14 +94,15 @@ export function EnergyMeter({ current, max, tint, label, animated }: {
   );
 }
 
-export function CommsBubble({ children, tint, toward = 'left', pointerEvents }: {
-  children: ReactNode; tint: string; toward?: 'left' | 'down'; pointerEvents?: ViewProps['pointerEvents'];
+export function CommsBubble({ children, tint, toward = 'left', pointerEvents, translucent = false }: {
+  children: ReactNode; tint: string; toward?: 'left' | 'down'; pointerEvents?: ViewProps['pointerEvents']; translucent?: boolean;
 }) {
+  const backgroundColor = translucent ? color.inset + 'B3' : color.inset;
   return (
     <View pointerEvents={pointerEvents} style={[ui.bubble, toward === 'left' ? ui.bubbleInline : ui.bubbleScene,
-      { borderColor: tint + 'A0', boxShadow: `0px 0px 10px ${tint}28` }]}>
+      { backgroundColor, borderColor: tint + 'A0', boxShadow: `0px 0px 10px ${tint}28` }]}>
       <View pointerEvents="none" style={[ui.connector, toward === 'left' ? ui.connectorLeft : ui.connectorDown,
-        { borderColor: tint + 'A0' }]} />
+        { backgroundColor, borderColor: tint + 'A0' }]} />
       {children}
     </View>
   );
@@ -152,6 +154,9 @@ export function CompanionSprite({ companion, emotion = 'normal', variant }: {
   companion: Companion; emotion?: Emotion; variant?: AvatarVariant;
 }) {
   const source = (variant ? companion.avatar[variant] : undefined) ?? companion.avatar[emotion] ?? companion.avatar.normal;
+  if (typeof source === 'number') {
+    return <ExpoImage source={source} style={ui.full} contentFit="contain" />;
+  }
   return source ? <Image source={source} style={ui.full} resizeMode="contain" /> : <Avatar companion={companion} size={96} />;
 }
 export function BossPanel({ onOpenDossier }: { onOpenDossier: () => void }) {
