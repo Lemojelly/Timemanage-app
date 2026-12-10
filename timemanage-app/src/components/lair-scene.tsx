@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo, Animated, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
@@ -26,11 +26,11 @@ export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof gl
   </View>;
 }
 
-const observatory = require('../../assets/images/companions/background_beta.png');
+const background = require('../../assets/images/companions/background.jpg');
 
-export function CompanionScene({ companion, emotion = 'normal', line, compact = false, background = observatory, focusing = false,
+export function CompanionScene({ companion, emotion = 'normal', line, compact = false, focusing = false,
   translucentDialogue = false }: {
-  companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; background?: ImageSourcePropType; focusing?: boolean;
+  companion: Companion; emotion?: Emotion; line?: string; compact?: boolean; focusing?: boolean;
   translucentDialogue?: boolean;
 }) {
   const [idle] = useState(() => new Animated.Value(0));

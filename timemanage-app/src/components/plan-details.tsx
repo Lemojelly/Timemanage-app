@@ -69,7 +69,7 @@ export function CompanionDossier({ companion, close }: { companion: Companion; c
     <Sheet title="Досье компаньона" onClose={close}>
       <View style={styles.identity}>
         <View style={[styles.sprite, { borderColor: companion.accent + '80' }]}>
-          <CompanionSprite companion={companion} />
+          <CompanionSprite companion={companion} variant="sceneIdle" />
         </View>
         <Text style={[ui.rank, ui.center]}>{companion.name}</Text>
         <Text style={[ui.muted, ui.center, { color: companion.highlight }]}>{companion.title}</Text>

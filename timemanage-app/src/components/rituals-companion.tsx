@@ -1,3 +1,4 @@
+import { Image as ExpoImage } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { PixelPressable } from './pixel-pressable';
 const sectionSprite = require('../../assets/images/companions/rituals-sprite.png');
 
 export function RitualsCompanion({ companion, projects }: { companion: Companion; projects: boolean }) {
+  const ritualSprite = projects ? undefined : companion.avatar.rituals;
   const [line, setLine] = useState<string>();
   const previous = useRef<string>(undefined);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -25,7 +27,11 @@ export function RitualsCompanion({ companion, projects }: { companion: Companion
     <View style={styles.dock} pointerEvents="box-none">
       <PixelPressable accessibilityRole="button" accessibilityLabel={`Спросить ${projects ? 'о мегапроектах' : 'о ритуалах'}: ${companion.name}`}
         onPress={talk} style={styles.sprite}>
-        <Image source={sectionSprite} style={styles.image} resizeMode="contain" />
+        {typeof ritualSprite === 'number' ? (
+          <ExpoImage source={ritualSprite} style={ui.full} contentFit="contain" />
+        ) : (
+          <Image source={ritualSprite ?? sectionSprite} style={styles.image} resizeMode="contain" />
+        )}
       </PixelPressable>
       {line && <CommsBubble tint={companion.accent} pointerEvents="none">
         <Text style={[ui.badge, { color: companion.highlight }]}>{companion.name}</Text>

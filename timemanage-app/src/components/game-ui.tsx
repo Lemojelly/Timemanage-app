@@ -144,8 +144,9 @@ export function Avatar({ companion, emotion = 'normal', variant, size = 56, lock
     <View style={[ui.avatar, { width: size, height: size, borderColor: locked ? color.line : companion.accent,
       boxShadow: locked ? undefined : `0px 0px 10px ${companion.accent}44` }]}>
       {locked ? <Icon name="person" size={size * 0.56} tint={color.line} /> :
-        source ? <Image source={source} style={ui.full} resizeMode="cover" /> :
-          <Icon name={companion.icon} size={size * 0.48} tint={companion.highlight} />}
+        typeof source === 'number' ? <ExpoImage source={source} style={ui.full} contentFit="cover" /> :
+          source ? <Image source={source} style={ui.full} resizeMode="cover" /> :
+            <Icon name={companion.icon} size={size * 0.48} tint={companion.highlight} />}
     </View>
   );
 }
