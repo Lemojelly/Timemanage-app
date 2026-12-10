@@ -26,7 +26,7 @@ export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof gl
   </View>;
 }
 
-const background = require('../../assets/images/companions/background.jpg');
+const background = require('../../assets/images/companions/background3.jpg');
 
 export function CompanionScene({ companion, emotion = 'normal', line, compact = false, focusing = false,
   translucentDialogue = false }: {

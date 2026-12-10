@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { newId } from '../game/model';
 import { criticalProject, jackpot, projectProgress, stageReward, validDate } from '../game/operations';
 import { useGame } from '../game/use-game';
-import { Button, Checkbox, color, EnergyMeter, Field, Icon, Sheet, ui, TerminalCard } from './game-ui';
+import { Button, Checkbox, color, EnergyMeter, Field, Icon, Sheet, ui, TerminalCard, useInterfacePalette } from './game-ui';
 
 function ProjectForm({ close }: { close: () => void }) {
   const { addProject, today } = useGame();
@@ -36,6 +36,7 @@ function ProjectForm({ close }: { close: () => void }) {
 }
 
 export function Projects({ creating, close }: { creating: boolean; close: () => void }) {
+  const palette = useInterfacePalette();
   const { game, now, companion, addStage, markStage } = useGame();
   const [editor, setEditor] = useState<{ id: string; title: string }>();
   const projects = game?.projects ?? [];
@@ -58,7 +59,7 @@ export function Projects({ creating, close }: { creating: boolean; close: () => 
               <Icon name="warning-outline" tint={color.pink} size={17} />
               <Text style={ui.error}>Критическая фаза!</Text>
             </View>}
-            <Text style={progress.complete ? ui.reward : ui.badge}>Готовность плана · {progress.percent}%</Text>
+            <Text style={progress.complete ? ui.reward : [ui.badge, { color: palette.lilac }]}>Готовность плана · {progress.percent}%</Text>
             <EnergyMeter current={progress.done} max={progress.total} tint={critical ? color.pink : companion.accent} label="Готовность плана" />
             {project.stages.map(stage => (
               <View key={stage.id} style={ui.between}>

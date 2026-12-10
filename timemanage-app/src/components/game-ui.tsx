@@ -16,8 +16,23 @@ export const color = {
   text: '#F7F1FF', muted: '#BAABC9',
 };
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-export function Icon({ name, size = 22, tint = color.lilac }: { name: IconName; size?: number; tint?: ColorValue }) {
-  return <Ionicons name={name} size={size} color={typeof tint === 'number' ? color.lilac : tint ?? color.lilac} />;
+export const crimsonPalette = {
+  ...color,
+  bg: '#100E0F', card: '#1C1819', inset: '#151213', line: '#483338',
+  purple: '#C65E68', primary: '#572C33', keyEdge: '#301F23', lilac: '#DFB9B7',
+  muted: '#C3B5B4', text: '#F7EFEF',
+};
+export const InterfacePalette = createContext(color);
+export const useInterfacePalette = () => useContext(InterfacePalette);
+
+export function Badge({ children }: { children: ReactNode }) {
+  const palette = useInterfacePalette();
+  return <Text style={[ui.badge, { color: palette.lilac }]}>{children}</Text>;
+}
+
+export function Icon({ name, size = 22, tint }: { name: IconName; size?: number; tint?: ColorValue }) {
+  const palette = useContext(InterfacePalette);
+  return <Ionicons name={name} size={size} color={typeof tint === 'number' ? palette.lilac : tint ?? palette.lilac} />;
 }
 
 const PageScroll = createContext<ReturnType<typeof Gesture.Native> | null>(null);
@@ -28,8 +43,10 @@ export function Page({ children, fill = false, safeTop = false, overlay }: {
 }) {
   const [scrollGesture] = useState(() => Gesture.Native());
   const [overlayHeight, setOverlayHeight] = useState(0);
+  const palette = useContext(InterfacePalette);
   return (
-    <SafeAreaView edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']} style={ui.screen}>
+    <SafeAreaView edges={safeTop ? ['top', 'left', 'right'] : ['left', 'right']}
+      style={[ui.screen, { backgroundColor: palette.bg }]}>
       <TerminalGrid />
       <PageScroll.Provider value={scrollGesture}>
         <GestureDetector gesture={scrollGesture} touchAction="pan-y">
@@ -51,28 +68,34 @@ const divisions = Array.from({ length: 9 }, (_, index) => index + 1);
 
 function TerminalGrid() {
   const { width, height } = useWindowDimensions();
+  const palette = useContext(InterfacePalette);
+  const gridTint = palette === crimsonPalette ? { backgroundColor: '#C65E680D' } : undefined;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {Array.from({ length: Math.ceil(width / 26) }, (_, index) =>
-        <View key={index} style={[ui.gridVertical, { left: index * 26 }]} />)}
+        <View key={index} style={[ui.gridVertical, gridTint, { left: index * 26 }]} />)}
       {Array.from({ length: Math.ceil(height / 26) }, (_, index) =>
-        <View key={index} style={[ui.gridHorizontal, { top: index * 26 }]} />)}
+        <View key={index} style={[ui.gridHorizontal, gridTint, { top: index * 26 }]} />)}
     </View>
   );
 }
 
-export function TerminalCard({ children, style, tint = color.line, ...props }: ViewProps & { tint?: string }) {
+export function TerminalCard({ children, style, tint, ...props }: ViewProps & { tint?: string }) {
+  const palette = useContext(InterfacePalette);
+  const borderColor = tint ?? palette.line;
+  const surface = { backgroundColor: palette.card, borderColor };
+  const triangle = { borderBottomColor: palette.card };
   return (
     <View {...props} style={style}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View style={[ui.cardMiddle, { borderColor: tint }]} />
-        <View style={[ui.cardTop, { borderColor: tint }]} />
-        <View style={[ui.cardBottom, { borderColor: tint }]} />
-        <View style={[ui.cutTop, ui.cutTriangle]} />
-        <View style={[ui.cutBottom, ui.cutTriangle]} />
-        <View style={[ui.cutLineTop, { backgroundColor: tint }]} />
-        <View style={[ui.cutLineBottom, { backgroundColor: tint }]} />
-        <View style={[ui.hudMark, { backgroundColor: tint }]} />
+        <View style={[ui.cardMiddle, surface]} />
+        <View style={[ui.cardTop, surface]} />
+        <View style={[ui.cardBottom, surface]} />
+        <View style={[ui.cutTop, ui.cutTriangle, triangle]} />
+        <View style={[ui.cutBottom, ui.cutTriangle, triangle]} />
+        <View style={[ui.cutLineTop, { backgroundColor: borderColor }]} />
+        <View style={[ui.cutLineBottom, { backgroundColor: borderColor }]} />
+        <View style={[ui.hudMark, { backgroundColor: borderColor }]} />
       </View>
       {children}
     </View>
@@ -83,10 +106,11 @@ export function EnergyMeter({ current, max, tint, label, animated }: {
   current: number; max: number; tint: string; label: string; animated?: Animated.Value;
 }) {
   const width = animated?.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  const palette = useInterfacePalette();
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: current }}
       style={[ui.meterGlow, current > 0 && { boxShadow: `0px 0px 9px ${tint}40` }]}>
-      <View style={ui.track}>
+      <View style={[ui.track, { backgroundColor: palette.inset }]}>
         <Animated.View style={[ui.bar, { backgroundColor: tint, width: width ?? `${max > 0 ? current / max * 100 : 0}%` }]} />
         {divisions.map(tick => <View key={tick} pointerEvents="none" style={[ui.meterTick, { left: `${tick * 10}%` }]} />)}
       </View>
@@ -97,7 +121,8 @@ export function EnergyMeter({ current, max, tint, label, animated }: {
 export function CommsBubble({ children, tint, toward = 'left', pointerEvents, translucent = false }: {
   children: ReactNode; tint: string; toward?: 'left' | 'down'; pointerEvents?: ViewProps['pointerEvents']; translucent?: boolean;
 }) {
-  const backgroundColor = translucent ? color.inset + 'B3' : color.inset;
+  const palette = useContext(InterfacePalette);
+  const backgroundColor = translucent ? palette.inset + 'B3' : palette.inset;
   return (
     <View pointerEvents={pointerEvents} style={[ui.bubble, toward === 'left' ? ui.bubbleInline : ui.bubbleScene,
       { backgroundColor, borderColor: tint + 'A0', boxShadow: `0px 0px 10px ${tint}28` }]}>
@@ -108,42 +133,52 @@ export function CommsBubble({ children, tint, toward = 'left', pointerEvents, tr
   );
 }
 
-export function IconButton({ name, label, onPress, primary = false, accent = color.purple }: {
+export function IconButton({ name, label, onPress, primary = false, accent }: {
   name: IconName; label: string; onPress: () => void; primary?: boolean; accent?: string;
 }) {
+  const palette = useContext(InterfacePalette);
   return (
     <PixelPressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => [ui.iconButton, primary && { backgroundColor: accent }, pressed && ui.pressed]}>
-      <Icon name={name} tint={primary ? color.bg : color.lilac} />
+      style={({ pressed }) => [ui.iconButton, { backgroundColor: primary ? accent ?? palette.purple : palette.card,
+        borderColor: palette.line, borderBottomColor: palette.keyEdge }, pressed && ui.pressed]}>
+      <Icon name={name} tint={primary ? palette.bg : palette.lilac} />
     </PixelPressable>
   );
 }
-export function Button({ label, onPress, secondary = false, disabled = false, accent = color.purple }: {
+export function Button({ label, onPress, secondary = false, disabled = false, accent }: {
   label: string; onPress: () => void; secondary?: boolean; disabled?: boolean; accent?: string;
 }) {
+  const palette = useContext(InterfacePalette);
   return (
     <PixelPressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress}
-      style={({ pressed }) => [ui.button, secondary ? ui.secondary : { borderColor: accent + '70', borderBottomColor: color.keyEdge }, (pressed || disabled) && ui.pressed]}>
+      style={({ pressed }) => [ui.button, {
+        backgroundColor: secondary ? palette.inset : palette.primary,
+        borderColor: secondary ? palette.line : (accent ?? palette.purple) + '70',
+        borderBottomColor: palette.keyEdge,
+      }, (pressed || disabled) && ui.pressed]}>
       <Text style={ui.buttonText}>{label}</Text>
     </PixelPressable>
   );
 }
 export function Checkbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+  const palette = useContext(InterfacePalette);
   return (
     <PixelPressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked }} onPress={onPress}
-      style={[ui.iconButton, checked && ui.earned]}>
-      <Icon name={checked ? 'checkmark' : 'square-outline'} tint={checked ? color.bg : color.lilac} />
+      style={[ui.iconButton, { backgroundColor: palette.card, borderColor: palette.line,
+        borderBottomColor: palette.keyEdge }, checked && ui.earned]}>
+      <Icon name={checked ? 'checkmark' : 'square-outline'} tint={checked ? palette.bg : palette.lilac} />
     </PixelPressable>
   );
 }
 export function Avatar({ companion, emotion = 'normal', variant, size = 56, locked = false }: {
   companion: Companion; emotion?: Emotion; variant?: AvatarVariant; size?: number; locked?: boolean;
 }) {
+  const palette = useContext(InterfacePalette);
   const source = (variant ? companion.avatar[variant] : undefined) ?? companion.avatar[emotion] ?? companion.avatar.normal;
   return (
-    <View style={[ui.avatar, { width: size, height: size, borderColor: locked ? color.line : companion.accent,
+    <View style={[ui.avatar, { width: size, height: size, backgroundColor: palette.inset, borderColor: locked ? palette.line : companion.accent,
       boxShadow: locked ? undefined : `0px 0px 10px ${companion.accent}44` }]}>
-      {locked ? <Icon name="person" size={size * 0.56} tint={color.line} /> :
+      {locked ? <Icon name="person" size={size * 0.56} tint={palette.line} /> :
         typeof source === 'number' ? <ExpoImage source={source} style={ui.full} contentFit="cover" /> :
           source ? <Image source={source} style={ui.full} resizeMode="cover" /> :
             <Icon name={companion.icon} size={size * 0.48} tint={companion.highlight} />}
@@ -207,12 +242,13 @@ export function BossPanel({ onOpenDossier }: { onOpenDossier: () => void }) {
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const palette = useContext(InterfacePalette);
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView style={ui.scrim} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <SafeAreaView style={ui.sheetSafe}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.sheetScroll}>
-            <TerminalCard style={ui.sheet} tint={color.purple + '85'}>
+            <TerminalCard style={ui.sheet} tint={palette.purple + '85'}>
               <View style={ui.between}>
                 <Text accessibilityRole="header" style={[ui.rank, ui.flex]}>{title}</Text>
                 <IconButton name="close" label="Закрыть" onPress={onClose} />
@@ -227,22 +263,31 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  const palette = useContext(InterfacePalette);
   return (
     <View style={ui.field}>
       <Text style={ui.muted}>{label}</Text>
-      <TextInput {...props} accessibilityLabel={label} placeholderTextColor={color.muted} style={ui.input} />
+      <TextInput {...props} accessibilityLabel={label} placeholderTextColor={color.muted}
+        style={[ui.input, { backgroundColor: palette.inset, borderColor: palette.line }]} />
     </View>
   );
 }
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const palette = useContext(InterfacePalette);
   return (
     <PixelPressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
-      style={[ui.chip, selected && ui.selected]}>
+      style={[ui.chip, selected && ui.selected, {
+        backgroundColor: selected ? palette.primary : palette.inset,
+        borderColor: selected ? palette.purple : palette.line,
+        borderBottomColor: palette.keyEdge,
+      }]}>
       <Text style={[ui.body, selected && ui.selectedText]}>{label}</Text>
     </PixelPressable>
   );
 }
 export function FeedbackOverlay() {
+  const palette = useContext(InterfacePalette);
+  const toastSurface = { backgroundColor: palette.card, borderColor: palette.line };
   const { feedback, dismissFeedback, companion, speech, storageError, retryStorage } = useGame();
   const rewardText = feedback && `+${feedback.xp} Коварства · +${feedback.coins} Кристаллов`;
   if (feedback?.rank) {
@@ -250,7 +295,7 @@ export function FeedbackOverlay() {
       <Sheet title="Новый ранг!" onClose={dismissFeedback}>
         <View style={ui.celebration}>
           <Avatar companion={companion} emotion="surprised" size={88} />
-          <Text style={ui.badge}>УРОВЕНЬ {feedback.rank}</Text>
+          <Badge>УРОВЕНЬ {feedback.rank}</Badge>
           <Text style={[ui.rank, ui.center]}>{rankFor(feedback.rank)}</Text>
           <Text style={[ui.reward, ui.center]}>{rewardText}</Text>
           <Text style={[ui.body, ui.center]}>{speech?.line}</Text>
@@ -262,13 +307,13 @@ export function FeedbackOverlay() {
   return (
     <>
       {feedback && (
-        <View pointerEvents="none" style={[ui.toast, ui.card]}>
+        <View pointerEvents="none" style={[ui.toast, ui.card, toastSurface]}>
           <Text accessibilityLiveRegion="polite" style={[ui.reward, ui.center]}>{rewardText}</Text>
           {speech && <Text style={[ui.body, ui.center]}>{speech.line}</Text>}
         </View>
       )}
       {storageError === 'write' && (
-        <View style={[ui.toast, ui.card]}>
+        <View style={[ui.toast, ui.card, toastSurface]}>
           <Button label="Не удалось сохранить · Повторить" onPress={retryStorage} secondary />
         </View>
       )}

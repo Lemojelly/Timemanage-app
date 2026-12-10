@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { companions, type Interaction } from '../../data/companions';
-import { Avatar, Button, color, EnergyMeter, Icon, Page, ui, TerminalCard } from '../components/game-ui';
+import { Avatar, Button, color, EnergyMeter, Icon, Page, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
 import { CompanionScene, PixelGlyph } from '../components/lair-scene';
 import { allianceFor, interactionPrice, interactions, maxLoyalty, recruitPrice } from '../game/model';
 import { useGame } from '../game/use-game';
@@ -16,6 +16,7 @@ const actions = Object.keys(interactions) as Interaction[];
 const shortLabels: Record<Interaction, string> = { coffee: 'Кофе', scheme: 'План', artifact: 'Артефакт', praise: 'Похвала' };
 
 export default function LairScreen() {
+  const palette = useInterfacePalette();
   const { game, companion, speech, selectCompanion, interact } = useGame();
   const [section, setSection] = useState<typeof sections[number]['id']>('active');
   if (!game) return null;
@@ -27,13 +28,14 @@ export default function LairScreen() {
 
   return (
     <Page fill={section === 'active'}>
-      <View accessibilityRole="tablist" style={styles.tabs}>
+      <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: palette.inset }]}>
         {sections.map(item => {
           const selected = item.id === section;
           return (
             <PixelPressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected }}
               onPress={() => setSection(item.id)}
-              style={[styles.tab, selected && { borderColor: companion.accent, borderBottomColor: color.keyEdge, backgroundColor: companion.accent + '24' }]}>
+              style={[styles.tab, { borderColor: palette.line, borderBottomColor: palette.keyEdge },
+                selected && { borderColor: companion.accent, borderBottomColor: palette.keyEdge, backgroundColor: companion.accent + '24' }]}>
               <Text style={[ui.body, ui.center, selected && { color: companion.highlight }]}>{item.label}</Text>
             </PixelPressable>
           );
@@ -68,7 +70,7 @@ export default function LairScreen() {
               accessibilityLabel={full ? `${label}. Бесплатно` : `${label}. Цена: ${price} Кристаллов. Лояльность: плюс ${gain}`}
               disabled={disabled} onPress={() => interact(companion.id, action)}
               style={({ pressed }) => [styles.action, (pressed || disabled) && ui.pressed]}>
-              <View style={[styles.actionIcon, { backgroundColor: companion.accent + '22' }]}>
+              <View style={[styles.actionIcon, { borderColor: palette.line, borderBottomColor: palette.keyEdge, backgroundColor: companion.accent + '22' }]}>
                 <PixelGlyph action={action} tint={companion.highlight} />
               </View>
               <Text style={[ui.muted, ui.center]}>{shortLabels[action]}</Text>

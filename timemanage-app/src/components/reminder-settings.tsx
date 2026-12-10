@@ -3,10 +3,11 @@ import { Linking, Text, View } from 'react-native';
 
 import { remindersSupported, requestReminders } from '../game/reminders';
 import { useGame } from '../game/use-game';
-import { Button, color, Sheet, ui } from './game-ui';
+import { Button, Sheet, ui, useInterfacePalette } from './game-ui';
 import { PixelPressable } from './pixel-pressable';
 
 export function ReminderSettings({ close }: { close: () => void }) {
+  const palette = useInterfacePalette();
   const { game, companion, setReminders, reminderStatus } = useGame();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<'permission' | 'error'>();
@@ -38,8 +39,9 @@ export function ReminderSettings({ close }: { close: () => void }) {
         <Text style={[ui.title, ui.flex]}>Напоминать за 15 минут до плана</Text>
         <PixelPressable accessibilityRole="switch" accessibilityState={{ checked: enabled, disabled }} disabled={disabled}
           accessibilityLabel="Напоминать за 15 минут до плана" onPress={() => { void change(!enabled); }}
-          style={[ui.iconButton, { width: 58, backgroundColor: enabled ? companion.accent : color.inset }, disabled && ui.pressed]}>
-          <Text style={[ui.badge, { color: enabled ? color.bg : color.lilac }]}>{enabled ? 'ВКЛ' : 'ВЫКЛ'}</Text>
+          style={[ui.iconButton, { width: 58, borderColor: palette.line, borderBottomColor: palette.keyEdge,
+            backgroundColor: enabled ? companion.accent : palette.inset }, disabled && ui.pressed]}>
+          <Text style={[ui.badge, { color: enabled ? palette.bg : palette.lilac }]}>{enabled ? 'ВКЛ' : 'ВЫКЛ'}</Text>
         </PixelPressable>
       </View>
       <Text style={ui.muted}>{remindersSupported

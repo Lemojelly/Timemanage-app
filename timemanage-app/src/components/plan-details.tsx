@@ -3,15 +3,16 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { companions, type Companion, pickLine } from '../../data/companions';
-import { Avatar, Checkbox, color, CommsBubble, CompanionSprite, Sheet, ui } from './game-ui';
+import { Avatar, Checkbox, color, CommsBubble, CompanionSprite, Sheet, ui, useInterfacePalette } from './game-ui';
 
 const particles = [
   [-64, -30], [-50, -58], [-27, -65], [-9, -48], [10, -61], [23, -39],
   [-53, 5], [-27, 13], [21, -10],
 ];
-const palette = [color.gold, color.lilac, color.pink, '#89E6D0'];
 
 export function CompletionCheckbox({ checked, label, onPress }: { checked: boolean; label: string; onPress: () => void }) {
+  const theme = useInterfacePalette();
+  const palette = [color.gold, theme.lilac, color.pink, '#89E6D0'];
   const previous = useRef(checked);
   const [burst] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
@@ -58,6 +59,7 @@ export function OverdueMessage({ companion, title }: { companion: Companion; tit
 }
 
 export function CompanionDossier({ companion, close }: { companion: Companion; close: () => void }) {
+  const palette = useInterfacePalette();
   const { dossier } = companion;
   const fields = [
     { label: 'Лор', value: dossier.lore },
@@ -68,7 +70,7 @@ export function CompanionDossier({ companion, close }: { companion: Companion; c
   return (
     <Sheet title="Досье компаньона" onClose={close}>
       <View style={styles.identity}>
-        <View style={[styles.sprite, { borderColor: companion.accent + '80' }]}>
+        <View style={[styles.sprite, { backgroundColor: palette.inset, borderColor: companion.accent + '80' }]}>
           <CompanionSprite companion={companion} variant="sceneIdle" />
         </View>
         <Text style={[ui.rank, ui.center]}>{companion.name}</Text>

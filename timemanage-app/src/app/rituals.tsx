@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, Checkbox, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
+import { Badge, Button, Checkbox, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
 import { Projects } from '../components/projects';
 import { RitualsCompanion } from '../components/rituals-companion';
 import { newId, ritualReward, streak } from '../game/model';
@@ -27,7 +27,7 @@ export default function RitualsScreen() {
       <TerminalCard style={ui.panel}>
         <View style={ui.between}>
           <Text style={ui.title}>Отметки на сегодня</Text>
-          <Text style={ui.badge}>{rituals.filter(ritual => ritual.dates.includes(today)).length} / {rituals.length}</Text>
+          <Badge>{rituals.filter(ritual => ritual.dates.includes(today)).length} / {rituals.length}</Badge>
         </View>
         <Text style={ui.reward}>За отметку · +{ritualReward.xp} XP · +{ritualReward.coins} Кристаллов</Text>
       </TerminalCard>

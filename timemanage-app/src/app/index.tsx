@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
-import { BossPanel, Button, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard } from '../components/game-ui';
+import { Badge, BossPanel, Button, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
 import { CompanionDossier, CompletionCheckbox, OverdueMessage } from '../components/plan-details';
 import { categories, dayOffset, days, difficulties, newId, type Plan, streak, timePattern, weekFor } from '../game/model';
 import { criticalProject, deadlineAt } from '../game/operations';
@@ -33,18 +33,18 @@ function PlanEditor({ plan, existing, onClose }: { plan: Plan; existing: boolean
         <Button label="Удалить" onPress={() => { removePlan(plan.id); onClose(); }} />
         <Button label="Вернуться" secondary onPress={() => setConfirmDelete(false)} />
       </> : <>
-        <Text style={ui.badge}>{plan.date.split('-').reverse().join('.')}</Text>
+        <Badge>{plan.date.split('-').reverse().join('.')}</Badge>
         <Field label="Название" value={draft.title} maxLength={100} onChangeText={title => setDraft({ ...draft, title })} />
         <View style={ui.row}>
           <Field label="Начало · ЧЧ:ММ" value={draft.start} maxLength={5} onChangeText={start => setDraft({ ...draft, start })} />
           <Field label="Конец · ЧЧ:ММ" value={draft.end} maxLength={5} onChangeText={end => setDraft({ ...draft, end })} />
         </View>
-        <Text style={ui.badge}>Категория</Text>
+        <Badge>Категория</Badge>
         <View style={ui.wrap}>
           {categories.map(category => <Chip key={category} label={category} selected={draft.category === category}
             onPress={() => setDraft({ ...draft, category })} />)}
         </View>
-        <Text style={ui.badge}>Сложность</Text>
+        <Badge>Сложность</Badge>
         <View style={ui.wrap}>
           {difficulties.map((difficulty, index) => <Chip key={difficulty.label} label={difficulty.label}
             selected={draft.difficulty === index} onPress={() => setDraft({ ...draft, difficulty: index as Plan['difficulty'] })} />)}
@@ -61,6 +61,7 @@ function PlanEditor({ plan, existing, onClose }: { plan: Plan; existing: boolean
 }
 
 export default function PlansScreen() {
+  const palette = useInterfacePalette();
   const { today, now, game, companion, speak, togglePlan, checkIn } = useGame();
   const checkIns = game?.checkIns ?? [];
   const [selected, setSelected] = useState<string>();
@@ -88,7 +89,7 @@ export default function PlansScreen() {
       <TerminalCard style={ui.panel}>
         <View style={ui.between}>
           <Text style={[ui.title, ui.flex]}>Ежедневная отметка</Text>
-          <Text style={ui.badge}>Серия · {streak(checkIns, today)}</Text>
+          <Badge>Серия · {streak(checkIns, today)}</Badge>
         </View>
         {checkIns.includes(today) ? <Text accessibilityLiveRegion="polite" style={ui.reward}>Сегодня отмечено</Text>
           : <Button label="Отметиться сегодня" onPress={checkIn} accent={companion.accent} />}
@@ -97,15 +98,15 @@ export default function PlansScreen() {
       <View style={ui.stack}>
         <View style={ui.between}>
           <IconButton name="chevron-back" label="Предыдущая неделя" onPress={() => setSelected(dayOffset(date, -7))} />
-          <Text style={ui.badge}>{week[0].slice(5).split('-').reverse().join('.')} — {week[6].slice(5).split('-').reverse().join('.')}</Text>
+          <Badge>{week[0].slice(5).split('-').reverse().join('.')} — {week[6].slice(5).split('-').reverse().join('.')}</Badge>
           <IconButton name="chevron-forward" label="Следующая неделя" onPress={() => setSelected(dayOffset(date, 7))} />
         </View>
         <View style={styles.week}>
           {week.map((day, index) => (
             <PixelPressable key={day} accessibilityRole="button" accessibilityLabel={`${days[index]}, ${day}${day === today ? ', сегодня' : ''}`}
               accessibilityState={{ selected: day === date }} onPress={() => setSelected(day === today ? undefined : day)}
-              style={[styles.day, day === today && { borderColor: companion.accent },
-                day === date && { backgroundColor: color.primary, borderColor: companion.accent, borderBottomColor: color.keyEdge }]}>
+              style={[styles.day, { backgroundColor: palette.card, borderColor: palette.line, borderBottomColor: palette.keyEdge }, day === today && { borderColor: companion.accent },
+                day === date && { backgroundColor: palette.primary, borderColor: companion.accent, borderBottomColor: palette.keyEdge }]}>
               <Text style={[ui.muted, day === date && ui.selectedText]}>{days[index]}</Text>
               <Text style={[ui.title, day === date && ui.selectedText]}>{Number(day.slice(-2))}</Text>
             </PixelPressable>
@@ -129,7 +130,7 @@ export default function PlansScreen() {
           <View style={styles.plan}>
             <PixelPressable accessibilityRole="button" accessibilityLabel={`Изменить операцию: ${plan.title}`}
               onPress={() => setEditor({ existing: true, plan })} style={({ pressed }) => [styles.details, pressed && ui.pressed]}>
-              <Text style={ui.badge}>{plan.start} — {plan.end}</Text>
+              <Badge>{plan.start} — {plan.end}</Badge>
               <Text style={ui.title}>{plan.title}</Text>
               <Text style={ui.muted}>{plan.category} · {difficulties[plan.difficulty].label}</Text>
             </PixelPressable>

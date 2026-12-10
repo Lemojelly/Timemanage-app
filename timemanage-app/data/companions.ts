@@ -45,9 +45,9 @@ export const companions: Companion[] = [
       },
     },
     // Основной цвет рамки, кнопок и шкалы опыта в формате #RRGGBB.
-    accent: '#B489FF',
+    accent: '#C65E68',
     // Второй цвет для подписи, деталей портрета и шкалы лояльности.
-    highlight: '#FFD475',
+    highlight: '#DFB9B7',
     // Иконка для портрета до добавления PNG.
     icon: 'color-wand',
     // Пути к PNG. Пример: normal: require('../assets/images/companions/vex.png').

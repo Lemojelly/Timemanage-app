@@ -7,7 +7,7 @@ import { type ComponentProps, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { Button, color, FeedbackOverlay, Icon, IconButton, Page, ui } from '../components/game-ui';
+import { Button, color, crimsonPalette, FeedbackOverlay, Icon, IconButton, InterfacePalette, Page, ui } from '../components/game-ui';
 import { PixelGlyph } from '../components/lair-scene';
 import { useButtonMotion } from '../components/pixel-pressable';
 import { ReminderSettings } from '../components/reminder-settings';
@@ -33,6 +33,7 @@ function TabButton({ children, onPressIn, onPressOut, accent, ...props }: Compon
 function Navigation() {
   const { game, companion, storageError, retryStorage } = useGame();
   const [settings, setSettings] = useState(false);
+  const palette = companion.id === 'vex' ? crimsonPalette : color;
   if (!game) {
     return (
       <Page safeTop>
@@ -44,9 +45,13 @@ function Navigation() {
     );
   }
   return (
-    <>
+    <InterfacePalette.Provider value={palette}>
+      <ThemeProvider value={palette === color ? theme : { ...theme, colors: {
+        ...theme.colors, background: palette.bg, card: palette.card, border: palette.line,
+        primary: palette.purple, text: palette.text,
+      } }}>
       <Tabs screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: color.bg },
+        headerStyle: { backgroundColor: palette.bg },
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerTitleStyle: ui.heading,
@@ -57,13 +62,13 @@ function Navigation() {
           </View>}
           <IconButton name="settings-outline" label="Настройки уведомлений" onPress={() => setSettings(true)} />
         </View>,
-        tabBarStyle: { backgroundColor: color.card, borderTopColor: color.line, borderTopWidth: 1 },
+        tabBarStyle: { backgroundColor: palette.card, borderTopColor: palette.line, borderTopWidth: 1 },
         tabBarLabelStyle: ui.tabLabel,
         tabBarLabelPosition: 'below-icon',
-        tabBarActiveBackgroundColor: color.inset,
+        tabBarActiveBackgroundColor: palette.inset,
         tabBarButton: props => <TabButton {...props} accent={companion.accent} />,
         tabBarActiveTintColor: companion.highlight,
-        tabBarInactiveTintColor: color.muted,
+        tabBarInactiveTintColor: palette.muted,
       })}>
         <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ focused }) => <PixelGlyph action="plans" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
         <Tabs.Screen name="rituals" options={{ title: 'Ритуалы', tabBarIcon: ({ focused }) => <PixelGlyph action="rituals" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
@@ -72,7 +77,8 @@ function Navigation() {
       </Tabs>
       <FeedbackOverlay />
       {settings && <ReminderSettings close={() => setSettings(false)} />}
-    </>
+      </ThemeProvider>
+    </InterfacePalette.Provider>
   );
 }
 
