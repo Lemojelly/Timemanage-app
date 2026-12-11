@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
@@ -19,7 +19,7 @@ const glyphs = {
   heart: ['00000000', '01100110', '11111111', '11111111', '01111110', '00111100', '00011000', '00000000'],
 };
 
-export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof glyphs; tint: string; unit?: number }) {
+export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof glyphs; tint: ViewStyle['backgroundColor']; unit?: number }) {
   return <View accessible={false} style={{ width: unit * 8, height: unit * 8 }}>
     {glyphs[action].map((row, y) => row.split('').map((on, x) => on === '1' &&
       <View key={y * 8 + x} style={[styles.pixel, { width: unit, height: unit, left: x * unit, top: y * unit, backgroundColor: tint }]} />))}
@@ -100,7 +100,7 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
       <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkLeft, { opacity: shimmer }]} />
       <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkRight, { opacity: idle }]} />
       {message && <View pointerEvents="none" style={styles.quote}>
-        <CommsBubble tint={companion.accent} toward="down" translucent={translucentDialogue}>
+        <CommsBubble tint={companion.accent} speaker={companion.name} toward="down" translucent={translucentDialogue}>
           <Text accessibilityLiveRegion="polite" style={ui.body}>{message}</Text>
         </CommsBubble>
       </View>}
@@ -123,7 +123,7 @@ const pixelPalette = { ink: '#100C1F', bright: '#FFDB8B' };
 
 const styles = StyleSheet.create({
   scene: { flexGrow: 1, minHeight: 320, maxHeight: 540, aspectRatio: 0.95, width: '100%', overflow: 'hidden', backgroundColor: pixelPalette.ink,
-    borderWidth: 1, borderColor: color.line, borderRadius: 12 },
+    borderWidth: 2, borderColor: color.line },
   compact: { minHeight: 238, maxHeight: 355, aspectRatio: 1.18, flexGrow: 0 },
   pet: { position: 'absolute', bottom: 10, left: '10%', width: '80%', height: '76%' },
   fullSprite: { left: 0, width: '100%', height: '95%' },

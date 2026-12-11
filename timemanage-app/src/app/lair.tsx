@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { companions, type Interaction } from '../../data/companions';
-import { Avatar, Button, color, EnergyMeter, Icon, Page, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
+import { Avatar, Button, ButtonShine, color, EnergyMeter, Icon, Page, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
 import { CompanionScene, PixelGlyph } from '../components/lair-scene';
 import { allianceFor, interactionPrice, interactions, maxLoyalty, recruitPrice } from '../game/model';
 import { useGame } from '../game/use-game';
@@ -36,6 +36,7 @@ export default function LairScreen() {
               onPress={() => setSection(item.id)}
               style={[styles.tab, { borderColor: palette.line, borderBottomColor: palette.keyEdge },
                 selected && { borderColor: companion.accent, borderBottomColor: palette.keyEdge, backgroundColor: companion.accent + '24' }]}>
+              <ButtonShine pressed={selected} />
               <Text style={[ui.body, ui.center, selected && { color: companion.highlight }]}>{item.label}</Text>
             </PixelPressable>
           );
@@ -120,13 +121,13 @@ export default function LairScreen() {
 
 const styles = StyleSheet.create({
   pixelText: { fontFamily: 'BossPixel', fontWeight: 'normal', fontSize: 10, lineHeight: 16 },
-  tabs: { flexDirection: 'row', backgroundColor: color.inset, borderRadius: 10, padding: 4, gap: 6 },
+  tabs: { flexDirection: 'row', backgroundColor: color.inset, padding: 4, gap: 6 },
   tab: { flex: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: 8, borderWidth: 1,
-    borderColor: color.line, borderBottomWidth: 3, borderBottomColor: color.keyEdge, borderRadius: 8 },
+    borderColor: color.line, borderBottomWidth: 3, borderBottomColor: color.keyEdge },
   loyalty: { gap: 8, marginTop: 3 },
   actions: { flexDirection: 'row', paddingVertical: 10, gap: 6 },
   action: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: 4, paddingVertical: 3 },
-  actionIcon: { width: 46, height: 46, borderRadius: 8, borderWidth: 1, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 46, height: 46, borderWidth: 2, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, alignItems: 'center', justifyContent: 'center' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   identity: { gap: 4 },
 });

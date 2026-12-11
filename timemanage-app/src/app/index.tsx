@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
-import { Badge, BossPanel, Button, Chip, color, Field, Icon, IconButton, Page, Sheet, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
+import { Badge, BossPanel, Button, ButtonShine, Chip, color, Field, Icon, IconButton, Page, PixelCursor, Sheet, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
 import { CompanionDossier, CompletionCheckbox, OverdueMessage } from '../components/plan-details';
 import { categories, dayOffset, days, difficulties, newId, type Plan, streak, timePattern, weekFor } from '../game/model';
 import { criticalProject, deadlineAt } from '../game/operations';
@@ -107,6 +107,8 @@ export default function PlansScreen() {
               accessibilityState={{ selected: day === date }} onPress={() => setSelected(day === today ? undefined : day)}
               style={[styles.day, { backgroundColor: palette.card, borderColor: palette.line, borderBottomColor: palette.keyEdge }, day === today && { borderColor: companion.accent },
                 day === date && { backgroundColor: palette.primary, borderColor: companion.accent, borderBottomColor: palette.keyEdge }]}>
+              <ButtonShine pressed={day === date} />
+              {day === date && <View pointerEvents="none" style={ui.dayCursor}><PixelCursor tint={companion.highlight} /></View>}
               <Text style={[ui.muted, day === date && ui.selectedText]}>{days[index]}</Text>
               <Text style={[ui.title, day === date && ui.selectedText]}>{Number(day.slice(-2))}</Text>
             </PixelPressable>
@@ -161,7 +163,7 @@ function CriticalMessage({ title }: { title: string }) {
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 4 },
   day: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2,
-    borderRadius: 8, borderWidth: 1, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, backgroundColor: color.card },
+    borderWidth: 2, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, backgroundColor: color.card },
   plan: { flexDirection: 'row', alignItems: 'center', paddingRight: 12, gap: 4 },
   details: { flex: 1, padding: 16, gap: 6 },
   empty: { alignItems: 'center', padding: 20, gap: 12 },

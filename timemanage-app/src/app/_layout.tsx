@@ -7,7 +7,7 @@ import { type ComponentProps, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { Button, color, crimsonPalette, FeedbackOverlay, Icon, IconButton, InterfacePalette, Page, ui } from '../components/game-ui';
+import { Button, ButtonShine, color, crimsonPalette, FeedbackOverlay, Icon, IconButton, InterfacePalette, Page, PixelCursor, TitleBarBackground, ui, useInterfacePalette } from '../components/game-ui';
 import { PixelGlyph } from '../components/lair-scene';
 import { useButtonMotion } from '../components/pixel-pressable';
 import { ReminderSettings } from '../components/reminder-settings';
@@ -17,13 +17,19 @@ const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: color.b
 
 function TabButton({ children, onPressIn, onPressOut, accent, ...props }: ComponentProps<typeof PlatformPressable> & { accent: string }) {
   const motion = useButtonMotion();
+  const palette = useInterfacePalette();
+  const selected = props.accessibilityState?.selected === true;
   return (
     <PlatformPressable {...props}
       onPressIn={event => { motion.pressIn(); onPressIn?.(event); }}
       onPressOut={event => { motion.pressOut(); onPressOut?.(event); }}>
-      <Animated.View style={[ui.tabFace, motion.style]}>
-        {props.accessibilityState?.selected && <View pointerEvents="none" style={[ui.tabSignal,
-          { backgroundColor: accent, boxShadow: `0px 0px 9px ${accent}80` }]} />}
+      <Animated.View style={[ui.tabFace, {
+        backgroundColor: selected ? palette.primary : palette.card,
+        borderColor: selected ? accent : palette.line,
+        borderBottomColor: palette.keyEdge,
+      }, motion.style]}>
+        <ButtonShine pressed={selected} />
+        {selected && <View pointerEvents="none" style={ui.tabCursor}><PixelCursor tint={accent} /></View>}
         {children}
       </Animated.View>
     </PlatformPressable>
@@ -51,11 +57,15 @@ function Navigation() {
         primary: palette.purple, text: palette.text,
       } }}>
       <Tabs screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: palette.bg },
+        headerStyle: { backgroundColor: palette.primary },
+        headerBackground: () => <TitleBarBackground />,
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerTitleStyle: ui.heading,
         headerRight: () => <View style={ui.headerAction}>
+          {palette === crimsonPalette && <View accessible={false} importantForAccessibility="no-hide-descendants">
+            <Icon name="cut-outline" tint={palette.lilac} size={16} />
+          </View>}
           {route.name === 'lair' && <View style={ui.row} accessible accessibilityLabel={`${game.coins} Кристаллов`}>
             <Icon name="diamond-outline" tint={color.gold} size={15} />
             <Text style={[ui.badge, { color: color.gold }]}>{game.coins}</Text>
@@ -65,15 +75,14 @@ function Navigation() {
         tabBarStyle: { backgroundColor: palette.card, borderTopColor: palette.line, borderTopWidth: 1 },
         tabBarLabelStyle: ui.tabLabel,
         tabBarLabelPosition: 'below-icon',
-        tabBarActiveBackgroundColor: palette.inset,
         tabBarButton: props => <TabButton {...props} accent={companion.accent} />,
         tabBarActiveTintColor: companion.highlight,
         tabBarInactiveTintColor: palette.muted,
       })}>
-        <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ focused }) => <PixelGlyph action="plans" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
-        <Tabs.Screen name="rituals" options={{ title: 'Ритуалы', tabBarIcon: ({ focused }) => <PixelGlyph action="rituals" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
-        <Tabs.Screen name="focus" options={{ title: 'Режим заговора', tabBarLabel: 'Заговор', tabBarIcon: ({ focused }) => <PixelGlyph action="focus" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
-        <Tabs.Screen name="lair" options={{ title: 'Логово', tabBarIcon: ({ focused }) => <PixelGlyph action="lair" tint={focused ? companion.highlight : color.muted} unit={2} /> }} />
+        <Tabs.Screen name="index" options={{ title: 'Планы', tabBarIcon: ({ color: tint }) => <PixelGlyph action="plans" tint={tint} unit={2} /> }} />
+        <Tabs.Screen name="rituals" options={{ title: 'Ритуалы', tabBarIcon: ({ color: tint }) => <PixelGlyph action="rituals" tint={tint} unit={2} /> }} />
+        <Tabs.Screen name="focus" options={{ title: 'Режим заговора', tabBarLabel: 'Заговор', tabBarIcon: ({ color: tint }) => <PixelGlyph action="focus" tint={tint} unit={2} /> }} />
+        <Tabs.Screen name="lair" options={{ title: 'Логово', tabBarIcon: ({ color: tint }) => <PixelGlyph action="lair" tint={tint} unit={2} /> }} />
       </Tabs>
       <FeedbackOverlay />
       {settings && <ReminderSettings close={() => setSettings(false)} />}

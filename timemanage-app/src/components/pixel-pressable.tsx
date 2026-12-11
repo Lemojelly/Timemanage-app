@@ -16,12 +16,11 @@ export function useButtonMotion() {
     },
     pressOut() {
       if (reduced) return;
-      Animated.spring(motion, { toValue: 0, speed: 28, bounciness: 12, useNativeDriver: true }).start();
+      Animated.timing(motion, { toValue: 0, duration: 85, useNativeDriver: true }).start();
     },
     style: {
       transform: [
-        { translateY: motion.interpolate({ inputRange: [0, 1], outputRange: [0, 2] }) },
-        { scale: motion.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
+        { translateY: motion.interpolate({ inputRange: [0, 1], outputRange: [0, 3] }) },
       ],
     },
   };
@@ -33,7 +32,8 @@ export function PixelPressable({ style, onPressIn, onPressOut, onHoverIn, onHove
   const motion = useButtonMotion();
   return (
     <AnimatedPressable {...props}
-      style={[typeof style === 'function' ? style({ pressed, hovered }) : style, motion.style]}
+      style={[typeof style === 'function' ? style({ pressed, hovered }) : style,
+        props.accessibilityRole !== undefined && pressableStyles.depth, pressed && pressableStyles.pressed, motion.style]}
       onPressIn={event => { setPressed(true); motion.pressIn(); onPressIn?.(event); }}
       onPressOut={event => { setPressed(false); motion.pressOut(); onPressOut?.(event); }}
       onHoverIn={event => { setHovered(true); onHoverIn?.(event); }}
@@ -41,3 +41,8 @@ export function PixelPressable({ style, onPressIn, onPressOut, onHoverIn, onHove
     />
   );
 }
+
+const pressableStyles = {
+  depth: { boxShadow: '3px 3px 0px #080507' },
+  pressed: { boxShadow: '0px 0px 0px transparent' },
+};

@@ -43,7 +43,7 @@ function FocusCompanion({ companion, running }: { companion: Companion; running:
   return (
     <View style={ui.stack}>
       <CompanionScene key={String(running)} focusing={running} companion={companion} line={running ? line : undefined} compact />
-      <Text style={[ui.muted, ui.center, { color: companion.highlight }]}>{companion.name}</Text>
+      <Text style={[ui.badge, ui.center, { color: companion.highlight }]}>{companion.name}</Text>
     </View>
   );
 }
