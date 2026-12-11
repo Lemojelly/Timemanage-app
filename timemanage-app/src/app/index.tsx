@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { pickLine } from '../../data/companions';
+import { DateField, TimeField } from '../components/date-time-fields';
 import { Badge, BossPanel, Button, ButtonShine, Chip, color, Field, Icon, IconButton, Page, PixelCursor, Sheet, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
 import { CompanionDossier, CompletionCheckbox, OverdueMessage } from '../components/plan-details';
 import { categories, dayOffset, days, difficulties, newId, type Plan, streak, timePattern, weekFor } from '../game/model';
@@ -10,7 +11,7 @@ import { criticalProject, deadlineAt } from '../game/operations';
 import { useGame } from '../game/use-game';
 
 function PlanEditor({ plan, existing, onClose }: { plan: Plan; existing: boolean; onClose: () => void }) {
-  const { savePlan, removePlan } = useGame();
+  const { savePlan, removePlan, today } = useGame();
   const [draft, setDraft] = useState(plan);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -20,7 +21,7 @@ function PlanEditor({ plan, existing, onClose }: { plan: Plan; existing: boolean
     const start = draft.start.trim();
     const end = draft.end.trim();
     if (!title) return setError('Введи название операции.');
-    if (!timePattern.test(start) || !timePattern.test(end)) return setError('Введи время в формате ЧЧ:ММ.');
+    if (!timePattern.test(start) || !timePattern.test(end)) return setError('Выбери время начала и конца.');
     if (end <= start) return setError('Конец должен быть позже начала в тот же день.');
     savePlan({ ...draft, title, start, end });
     onClose();
@@ -33,12 +34,10 @@ function PlanEditor({ plan, existing, onClose }: { plan: Plan; existing: boolean
         <Button label="Удалить" onPress={() => { removePlan(plan.id); onClose(); }} />
         <Button label="Вернуться" secondary onPress={() => setConfirmDelete(false)} />
       </> : <>
-        <Badge>{plan.date.split('-').reverse().join('.')}</Badge>
+        <DateField label="Дата" value={draft.date} today={today} onChange={date => setDraft({ ...draft, date })} />
         <Field label="Название" value={draft.title} maxLength={100} onChangeText={title => setDraft({ ...draft, title })} />
-        <View style={ui.row}>
-          <Field label="Начало · ЧЧ:ММ" value={draft.start} maxLength={5} onChangeText={start => setDraft({ ...draft, start })} />
-          <Field label="Конец · ЧЧ:ММ" value={draft.end} maxLength={5} onChangeText={end => setDraft({ ...draft, end })} />
-        </View>
+        <TimeField label="Начало" value={draft.start} onChange={start => setDraft({ ...draft, start })} />
+        <TimeField label="Конец" value={draft.end} fallback="10:00" onChange={end => setDraft({ ...draft, end })} />
         <Badge>Категория</Badge>
         <View style={ui.wrap}>
           {categories.map(category => <Chip key={category} label={category} selected={draft.category === category}

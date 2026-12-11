@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { newId } from '../game/model';
 import { criticalProject, jackpot, projectProgress, stageReward, validDate } from '../game/operations';
 import { useGame } from '../game/use-game';
+import { DateField } from './date-time-fields';
 import { Button, Checkbox, color, EnergyMeter, Field, Icon, Sheet, ui, TerminalCard, useInterfacePalette } from './game-ui';
 
 function ProjectForm({ close }: { close: () => void }) {
@@ -16,7 +17,7 @@ function ProjectForm({ close }: { close: () => void }) {
   return (
     <Sheet title="Новый мегапроект" onClose={close}>
       <Field label="Название цели" value={title} onChangeText={setTitle} maxLength={100} />
-      <Field label="Дедлайн · ГГГГ-ММ-ДД" value={deadline} onChangeText={setDeadline} maxLength={10} />
+      <DateField label="Дедлайн" value={deadline} today={today} onChange={setDeadline} />
       <Text style={ui.muted}>Срок истекает в конце указанного дня.</Text>
       <Field label="Этапы · по одному на строку" value={stageList} onChangeText={setStageList} multiline maxLength={3000} />
       {!!error && <Text accessibilityLiveRegion="polite" style={ui.error}>{error}</Text>}
@@ -24,7 +25,7 @@ function ProjectForm({ close }: { close: () => void }) {
         const stages = stageList.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
         if (!title.trim() || !stages.length) return setError('Введи название цели и хотя бы один этап.');
         if (stages.some(stage => stage.length > 100)) return setError('Для каждого этапа доступно до 100 символов.');
-        if (!validDate(deadline)) return setError('Введи существующую дату в формате ГГГГ-ММ-ДД.');
+        if (!validDate(deadline)) return setError('Выбери дату дедлайна.');
         addProject({
           id: newId(), title: title.trim(), deadline,
           stages: stages.map(title => ({ id: newId(), title, done: false })),
