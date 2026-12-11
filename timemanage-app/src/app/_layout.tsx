@@ -4,7 +4,7 @@ import { DarkTheme, Tabs, ThemeProvider } from 'expo-router';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { type ComponentProps, useState } from 'react';
-import { ActivityIndicator, Animated, Platform, Text, View } from 'react-native';
+import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Button, ButtonShine, color, crimsonPalette, FeedbackOverlay, Icon, IconButton, InterfacePalette, Page, PixelCursor, TitleBarBackground, ui, useInterfacePalette } from '../components/game-ui';
@@ -14,6 +14,20 @@ import { ReminderSettings } from '../components/reminder-settings';
 import { GameProvider, useGame } from '../game/use-game';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: color.bg, card: color.card, border: color.line } };
+const launchLogo = require('../../assets/images/launch-logo.png');
+
+function LaunchScreen() {
+  return (
+    <View accessible accessibilityLabel="Загрузка Логова" style={launchStyles.screen}>
+      <Image source={launchLogo} resizeMode="contain" style={launchStyles.logo} />
+    </View>
+  );
+}
+
+const launchStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 76, height: 76 },
+});
 
 function TabButton({ children, onPressIn, onPressOut, accent, ...props }: ComponentProps<typeof PlatformPressable> & { accent: string }) {
   const motion = useButtonMotion();
@@ -43,12 +57,11 @@ function Navigation() {
   const [settings, setSettings] = useState(false);
   const palette = companion.id === 'vex' ? crimsonPalette : color;
   if (!game) {
+    if (!storageError) return <LaunchScreen />;
     return (
       <Page safeTop>
-        {storageError ? <>
-          <Text style={ui.title}>Не удалось открыть сохранение</Text>
-          <Button label="Повторить" onPress={retryStorage} />
-        </> : <ActivityIndicator color={color.purple} accessibilityLabel="Загрузка сохранения" />}
+        <Text style={ui.title}>Не удалось открыть сохранение</Text>
+        <Button label="Повторить" onPress={retryStorage} />
       </Page>
     );
   }
@@ -98,7 +111,7 @@ export default function Layout() {
     BossPixel: require('../../assets/fonts/PressStart2P-Regular.ttf'),
     BossSans: require('../../assets/fonts/Rubik.ttf'),
   });
-  if (!loaded && !error) return null;
+  if (!loaded && !error) return <LaunchScreen />;
   return (
     <GestureHandlerRootView style={[ui.flex, { backgroundColor: color.card }]}>
       <ThemeProvider value={theme}>

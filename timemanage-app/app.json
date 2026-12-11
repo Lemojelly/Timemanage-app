@@ -1,29 +1,25 @@
 {
   "expo": {
-    "name": "timemanage-app",
+    "name": "Evil Task's",
     "slug": "timemanage-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/app-icon.png",
     "scheme": "timemanageapp",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#1E162E",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
+    "backgroundColor": "#000000",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/app-icon-foreground.png",
+        "monochromeImage": "./assets/images/app-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.lemojelly.timemanageapp"
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/app-icon.png"
     },
     "plugins": [
       "expo-router",
@@ -37,8 +33,8 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
+          "backgroundColor": "#000000",
+          "image": "./assets/images/launch-logo.png",
           "imageWidth": 76
         }
       ]
