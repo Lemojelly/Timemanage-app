@@ -61,8 +61,12 @@ export function recruitPrice(game: Game, companion: Companion) {
   return companion.freeAtLevel !== undefined && levelFor(game.xp) >= companion.freeAtLevel ? 0 : companion.price;
 }
 
+export function isCompanionAvailable(id: string) {
+  return id === 'vex';
+}
+
 export function activateCompanion(game: Game, companion: Companion) {
-  if (game.active === companion.id) return;
+  if (!isCompanionAvailable(companion.id) || game.active === companion.id) return;
   const unlocked = game.unlocked.includes(companion.id);
   const price = unlocked ? 0 : recruitPrice(game, companion);
   if (price > 0 && price > game.coins) return;
@@ -78,7 +82,7 @@ export function applyInteraction(game: Game, id: string, action: Interaction) {
   const { points } = interactions[action];
   const current = game.loyalty[id] ?? 0;
   const price = interactionPrice(current, action);
-  if (game.active !== id || !game.unlocked.includes(id) || (price > 0 && game.coins < price)) return;
+  if (!isCompanionAvailable(id) || game.active !== id || !game.unlocked.includes(id) || (price > 0 && game.coins < price)) return;
   return {
     ...game,
     coins: game.coins - price,
@@ -104,7 +108,7 @@ export function restoreCompanions(saved: Omit<Game, 'loyalty' | 'projects' | 're
   return {
     ...saved, unlocked, loyalty, projects: saved.projects ?? [], reminders: saved.reminders ?? false,
     checkIns: saved.checkIns ?? [],
-    active: unlocked.includes(active) && roster.some(item => item.id === active) ? active : starter,
+    active: isCompanionAvailable(active) && unlocked.includes(active) && roster.some(item => item.id === active) ? active : starter,
   };
 }
 

@@ -5,7 +5,8 @@ import { useFocusEffect } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import { type Companion, type Emotion, pickLine } from '../../data/companions';
-import { color, CommsBubble, CompanionSprite, ui, usePageScroll } from './game-ui';
+import { beginStroke, isPetStroke, moveStroke, type PetStroke } from '../game/pet-stroke';
+import { color, CommsBubble, CompanionSprite, crimsonPalette, ui, useInterfacePalette, usePageScroll } from './game-ui';
 
 const glyphs = {
   coffee: ['01010000', '00100000', '11111100', '10000111', '10000101', '01001010', '00110000', '11111100'],
@@ -16,7 +17,6 @@ const glyphs = {
   rituals: ['00010000', '00111000', '00111000', '01110100', '11011110', '11011110', '11111110', '01111100'],
   focus: ['11111111', '01000010', '00100100', '00011000', '00011000', '00100100', '01011010', '11111111'],
   lair: ['00111100', '01111110', '11011011', '11011011', '11111111', '01111110', '00100100', '00111100'],
-  heart: ['00000000', '01100110', '11111111', '11111111', '01111110', '00111100', '00011000', '00000000'],
 };
 
 export function PixelGlyph({ action, tint, unit = 3 }: { action: keyof typeof glyphs; tint: ViewStyle['backgroundColor']; unit?: number }) {
@@ -38,6 +38,7 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
   const [reaction, setReaction] = useState<{ line: string; pet: boolean }>();
   const scrollGesture = usePageScroll();
   const dragEnd = useRef(0);
+  const petStroke = useRef<{ axis: 'x' | 'y'; stroke: PetStroke } | undefined>(undefined);
   const previous = useRef<string>(undefined);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(reactionTimer.current), []);
@@ -64,7 +65,9 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
     const next = pickLine(companion, kind, previous.current);
     previous.current = next;
     setReaction({ line: next, pet: kind === 'pet' });
-    if (kind === 'pet') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    if (kind === 'pet' && companion.avatar.pet) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
     clearTimeout(reactionTimer.current);
     reactionTimer.current = setTimeout(() => setReaction(undefined), 3800);
   }, [companion, focusing]);
@@ -73,11 +76,32 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
   /* eslint-disable react-hooks/refs, react-hooks/purity */
   const pan = useMemo(() => {
     const gesture = Gesture.Pan().minDistance(8).maxPointers(1).runOnJS(true)
-      .onStart(() => {
+      .onStart(event => {
         dragEnd.current = Number.POSITIVE_INFINITY;
-        reactTo(focusing ? 'tap' : 'pet');
+        if (focusing) {
+          reactTo('tap');
+          return;
+        }
+        const axis = Math.abs(event.translationX) >= Math.abs(event.translationY) ? 'x' : 'y';
+        petStroke.current = {
+          axis,
+          stroke: beginStroke(axis === 'x' ? event.translationX : event.translationY, Date.now()),
+        };
+      })
+      .onUpdate(event => {
+        const pending = petStroke.current;
+        if (!pending) return;
+        const position = pending.axis === 'x' ? event.translationX : event.translationY;
+        const stroke = moveStroke(pending.stroke, position, Date.now());
+        if (isPetStroke(stroke)) {
+          petStroke.current = undefined;
+          reactTo('pet');
+          return;
+        }
+        pending.stroke = stroke;
       })
       .onFinalize(() => {
+        petStroke.current = undefined;
         if (dragEnd.current === Number.POSITIVE_INFINITY) dragEnd.current = Date.now();
       });
     if (scrollGesture) gesture.blocksExternalGesture(scrollGesture);
@@ -86,6 +110,8 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
   /* eslint-enable react-hooks/refs, react-hooks/purity */
 
   const shimmer = idle.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.9] });
+  const palette = useInterfacePalette();
+  const isCrimson = palette === crimsonPalette;
   const message = reaction?.line ?? line;
   const spriteEmotion = reaction?.pet ? 'happy' : emotion;
   const reactionVariant = reaction?.pet ? 'pet' : focusing ? 'focus' : undefined;
@@ -95,13 +121,17 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
     : reactionVariant;
 
   return (
-    <View style={[styles.scene, compact && styles.compact, { borderColor: companion.accent + '85', boxShadow: `0px 0px 13px ${companion.accent}30` }]}>
+    <View style={[styles.scene, compact && styles.compact, isCrimson
+      ? { borderColor: palette.line, boxShadow: '3px 3px 0px #080507' }
+      : { borderColor: companion.accent + '85', boxShadow: `0px 0px 13px ${companion.accent}30` }]}>
       <Image source={background} style={[StyleSheet.absoluteFill, ui.full]} resizeMode="cover" />
-      <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkLeft, { opacity: shimmer }]} />
-      <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkRight, { opacity: idle }]} />
-      {message && <View pointerEvents="none" style={styles.quote}>
-        <CommsBubble tint={companion.accent} speaker={companion.name} toward="down" translucent={translucentDialogue}>
-          <Text accessibilityLiveRegion="polite" style={ui.body}>{message}</Text>
+      <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkLeft,
+        isCrimson && { left: '6%', top: '53%', backgroundColor: palette.gold }, { opacity: shimmer }]} />
+      <Animated.View pointerEvents="none" style={[styles.spark, styles.sparkRight,
+        isCrimson && { right: '6%', top: '36%', backgroundColor: palette.gold }, { opacity: idle }]} />
+      {message && <View pointerEvents="none" style={[styles.quote, isCrimson && styles.crimsonQuote]}>
+        <CommsBubble tint={companion.accent} speaker={companion.name} toward="down" translucent={translucentDialogue || isCrimson}>
+          <Text accessibilityLiveRegion="polite" style={[ui.body, isCrimson && { color: palette.text }]}>{message}</Text>
         </CommsBubble>
       </View>}
       <GestureDetector gesture={pan} touchAction="none">
@@ -114,7 +144,6 @@ export function CompanionScene({ companion, emotion = 'normal', line, compact = 
           </View>
         </Pressable>
       </GestureDetector>
-      {reaction?.pet && <View pointerEvents="none" style={styles.heart}><PixelGlyph action="heart" tint={color.pink} /></View>}
     </View>
   );
 }
@@ -127,11 +156,11 @@ const styles = StyleSheet.create({
   compact: { minHeight: 238, maxHeight: 355, aspectRatio: 1.18, flexGrow: 0 },
   pet: { position: 'absolute', bottom: 10, left: '10%', width: '80%', height: '76%' },
   fullSprite: { left: 0, width: '100%', height: '95%' },
-  heart: { position: 'absolute', right: '18%', top: '44%' },
   center: { justifyContent: 'center', alignItems: 'center' },
   spark: { position: 'absolute', width: 5, height: 5, backgroundColor: pixelPalette.bright },
   sparkLeft: { left: '22%', top: '45%' },
   sparkRight: { right: '19%', top: '30%' },
   quote: { zIndex: 1 },
+  crimsonQuote: { maxWidth: '90%' },
   pixel: { position: 'absolute' },
 });

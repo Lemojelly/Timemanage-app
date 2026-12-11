@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { companions, type Companion, pickLine } from '../../data/companions';
-import { Avatar, Checkbox, color, CommsBubble, CompanionSprite, Sheet, ui, useInterfacePalette } from './game-ui';
+import { type Companion, pickLine } from '../../data/companions';
+import { Avatar, Checkbox, color, CommsBubble, CompanionSprite, Icon, PixelDivider, Sheet, TerminalCard, ui, useInterfacePalette } from './game-ui';
 
 const particles = [
   [-64, -30], [-50, -58], [-27, -65], [-9, -48], [10, -61], [23, -39],
@@ -62,33 +62,38 @@ export function CompanionDossier({ companion, close }: { companion: Companion; c
   const palette = useInterfacePalette();
   const { dossier } = companion;
   const fields = [
-    { label: 'Лор', value: dossier.lore },
-    { label: 'Любимое злодеяние', value: dossier.favorite },
-    { label: 'Главная слабость', value: dossier.weakness },
-    { label: 'Уровень угрозы', value: dossier.threat },
-  ];
+    { label: 'История', value: dossier.lore, icon: 'book-outline' },
+    { label: 'Любимое злодеяние', value: dossier.favorite, icon: 'sparkles-outline' },
+    { label: 'Главная слабость', value: dossier.weakness, icon: 'heart-outline' },
+  ] as const;
   return (
     <Sheet title="Досье компаньона" onClose={close}>
-      <View style={styles.identity}>
-        <View style={[styles.sprite, { backgroundColor: palette.inset, borderColor: companion.accent + '80' }]}>
+      <TerminalCard style={styles.identity} tint={companion.accent}>
+        <View style={[styles.sprite, { backgroundColor: palette.inset, borderColor: palette.line }]}>
           <CompanionSprite companion={companion} variant="sceneIdle" />
         </View>
-        <Text style={[ui.rank, ui.center]}>{companion.name}</Text>
-        <Text style={[ui.muted, ui.center, { color: companion.highlight }]}>{companion.title}</Text>
-      </View>
-      {fields.map(({ label, value }) => <View key={label} style={styles.entry}>
-        <Text style={ui.title}>{label}</Text>
-        <Text style={ui.body}>{value}</Text>
-      </View>)}
-      <View style={ui.stack}>
-        <Text style={ui.title}>Взаимоотношения с компаньонами</Text>
-        {companions.filter(item => dossier.relations[item.id]).map(item => (
-          <View key={item.id} style={styles.entry}>
-            <Text style={[ui.muted, { color: item.highlight }]}>{item.name}</Text>
-            <Text style={ui.body}>{dossier.relations[item.id]}</Text>
+        <View style={styles.identityCaption}>
+          <Text accessibilityRole="header" style={[ui.rank, ui.center]}>{companion.name}</Text>
+          <Text style={[ui.muted, ui.center, { color: companion.highlight }]}>{companion.title}</Text>
+          <PixelDivider tint={companion.accent + 'A0'} />
+          <View style={[styles.threat, { borderColor: palette.gold + '90', backgroundColor: palette.inset }]}>
+            <Icon name="shield-half" tint={palette.gold} size={16} />
+            <View style={styles.threatText}>
+              <Text style={[ui.badge, { color: palette.gold }]}>Уровень угрозы</Text>
+              <Text style={ui.body}>{dossier.threat}</Text>
+            </View>
           </View>
-        ))}
-      </View>
+        </View>
+      </TerminalCard>
+      {fields.map(({ label, value, icon }) => (
+        <TerminalCard key={label} style={styles.entry}>
+          <View style={ui.row}>
+            <Icon name={icon} tint={companion.highlight} size={17} />
+            <Text accessibilityRole="header" style={[ui.badge, { color: companion.highlight }]}>{label}</Text>
+          </View>
+          <Text style={ui.body}>{value}</Text>
+        </TerminalCard>
+      ))}
     </Sheet>
   );
 }
@@ -98,8 +103,11 @@ const styles = StyleSheet.create({
   burst: { position: 'absolute', top: '50%', left: '50%', width: 0, height: 0 },
   particle: { position: 'absolute', width: 5, height: 5, left: -2, top: -2 },
   overdue: { paddingHorizontal: 16, paddingBottom: 14 },
-  identity: { alignItems: 'center', gap: 8 },
-  sprite: { width: '100%', height: 210, borderWidth: 1, borderRadius: 8, backgroundColor: color.inset,
-    alignItems: 'center', justifyContent: 'center' },
-  entry: { gap: 5 },
+  identity: { padding: 10, gap: 12 },
+  sprite: { width: '100%', height: 220, borderWidth: 1 },
+  identityCaption: { gap: 6, paddingHorizontal: 4, paddingBottom: 4 },
+  threat: { alignSelf: 'center', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1 },
+  threatText: { flexShrink: 1 },
+  entry: { padding: 12, gap: 7 },
 });

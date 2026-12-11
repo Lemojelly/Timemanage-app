@@ -5,13 +5,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import { companions, type Interaction } from '../../data/companions';
 import { Avatar, Button, ButtonShine, color, EnergyMeter, Icon, Page, ui, TerminalCard, useInterfacePalette } from '../components/game-ui';
 import { CompanionScene, PixelGlyph } from '../components/lair-scene';
-import { allianceFor, interactionPrice, interactions, maxLoyalty, recruitPrice } from '../game/model';
+import { allianceFor, interactionPrice, interactions, isCompanionAvailable, maxLoyalty, recruitPrice } from '../game/model';
 import { useGame } from '../game/use-game';
 
 const sections = [
   { id: 'active', label: 'Компаньон' },
   { id: 'council', label: 'Совет злодеев' },
 ] as const;
+const councilProfiles: Partial<Record<string, { name?: string; tint: string }>> = {
+  vex: { tint: '#F07884' },
+  iskriks: { name: 'Дурман', tint: '#FFAD66' },
+  mrakoshlyop: { name: 'Аконит', tint: '#C4A0FF' },
+  'glitch-9': { name: 'Гельземий', tint: '#F5D76B' },
+};
 const actions = Object.keys(interactions) as Interaction[];
 const shortLabels: Record<Interaction, string> = { coffee: 'Кофе', scheme: 'План', artifact: 'Артефакт', praise: 'Похвала' };
 
@@ -84,6 +90,9 @@ export default function LairScreen() {
         })}
         </View>
       </> : companions.map(item => {
+        const available = isCompanionAvailable(item.id);
+        const profile = councilProfiles[item.id];
+        const profileTint = profile && { color: profile.tint };
         const active = item.id === companion.id;
         const unlocked = game.unlocked.includes(item.id);
         const price = recruitPrice(game, item);
@@ -91,14 +100,19 @@ export default function LairScreen() {
         return (
           <TerminalCard key={item.id} style={ui.panel} tint={active ? item.accent + '85' : undefined}>
             <View style={ui.row}>
-              <Avatar companion={item} size={58} />
+              {item.id === 'vex' && <Avatar companion={item} variant="plans" size={58} />}
               <View style={[ui.flex, styles.identity]}>
-                <Text style={ui.title}>{item.name}</Text>
-                <Text style={[ui.muted, { color: item.highlight }]}>{item.title}</Text>
+                <Text style={[ui.title, profileTint]}>{profile?.name ?? item.name}</Text>
+                <Text style={[ui.muted, { color: profile?.tint ?? item.highlight }]}>{item.title}</Text>
               </View>
-              {!unlocked && <Icon name="lock-closed-outline" tint={color.muted} size={18} />}
+              {(!available || !unlocked) && (
+                <View accessible accessibilityLabel="Закрыто" style={[styles.lock, { borderColor: palette.line, backgroundColor: palette.inset }]}>
+                  <Icon name="lock-closed" tint={palette.gold} size={16} />
+                </View>
+              )}
             </View>
-            <Text style={ui.body}>{item.personality}</Text>
+            <Text style={[ui.body, profileTint]}>{item.personality}</Text>
+            {!available ? <Text style={[ui.badge, { color: palette.muted }]}>Закрыто в этой версии</Text> : <>
             {unlocked && <Text style={ui.muted}>{allianceFor(game.loyalty[item.id] ?? 0).current.title}</Text>}
             {!unlocked && (
               <Text style={ui.reward}>
@@ -112,6 +126,7 @@ export default function LairScreen() {
                 }} />
             )}
             {!unlocked && shortfall > 0 && <Text style={ui.muted}>Не хватает Кристаллов · {shortfall}</Text>}
+            </>}
           </TerminalCard>
         );
       })}
@@ -130,4 +145,5 @@ const styles = StyleSheet.create({
   actionIcon: { width: 46, height: 46, borderWidth: 2, borderBottomWidth: 3, borderColor: color.line, borderBottomColor: color.keyEdge, alignItems: 'center', justifyContent: 'center' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   identity: { gap: 4 },
+  lock: { width: 34, height: 34, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

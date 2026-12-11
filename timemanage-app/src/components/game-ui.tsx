@@ -19,9 +19,9 @@ export const color = {
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export const crimsonPalette = {
   ...color,
-  bg: '#100E0F', card: '#1C1819', inset: '#151213', line: '#483338',
-  purple: '#C65E68', primary: '#572C33', keyEdge: '#301F23', lilac: '#DFB9B7',
-  muted: '#C3B5B4', text: '#F7EFEF',
+  bg: '#100B10', card: '#251923', inset: '#171018', line: '#76515C',
+  purple: '#C65E68', primary: '#583042', keyEdge: '#382332', lilac: '#F0D8DE',
+  muted: '#D5C2CC', text: '#FFF5F3', gold: '#E8C46C',
 };
 export const InterfacePalette = createContext(color);
 export const useInterfacePalette = () => useContext(InterfacePalette);
@@ -110,9 +110,9 @@ export function TitleBarBackground() {
   const palette = useInterfacePalette();
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, ui.titleBarBackground,
-      { backgroundColor: palette.primary, borderBottomColor: palette.keyEdge }]}>
+      { backgroundColor: palette === crimsonPalette ? palette.keyEdge : palette.primary, borderBottomColor: palette.bg }]}>
       <View style={ui.titleBarOrnament}>
-        <PixelDivider tint={palette.lilac + '95'} />
+        <PixelDivider tint={palette === crimsonPalette ? palette.gold + 'AD' : palette.lilac + '95'} />
       </View>
     </View>
   );
@@ -130,7 +130,7 @@ export function TerminalCard({ children, style, tint, ...props }: ViewProps & { 
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, ui.windowFrame,
         { backgroundColor: palette.card, borderColor: palette.bg }]}>
         <View style={[ui.windowInnerEdge, { borderColor }]} />
-        <FrameCorners tint={tint ?? palette.lilac + '85'} />
+        <FrameCorners tint={palette === crimsonPalette ? palette.gold + 'B8' : tint ?? palette.lilac + '85'} />
       </View>
       {children}
     </View>
@@ -178,17 +178,19 @@ export function CommsBubble({ children, tint, toward = 'left', pointerEvents, tr
   children: ReactNode; tint: string; toward?: 'left' | 'down'; pointerEvents?: ViewProps['pointerEvents']; translucent?: boolean; speaker?: string;
 }) {
   const palette = useContext(InterfacePalette);
-  const backgroundColor = translucent ? palette.inset + 'B3' : palette.inset;
+  const isCrimson = palette === crimsonPalette;
+  const backgroundColor = translucent ? palette.inset + (isCrimson ? 'CC' : 'B3') : palette.inset;
+  const ornament = isCrimson ? palette.gold : tint;
   return (
     <View pointerEvents={pointerEvents} style={[ui.bubble, toward === 'left' ? ui.bubbleInline : ui.bubbleScene,
       speaker !== undefined && ui.bubbleWithSpeaker, { backgroundColor, borderColor: palette.bg }]}>
       <View pointerEvents="none" style={[ui.windowInnerEdge, { borderColor: tint + '90' }]} />
-      <FrameCorners tint={tint} />
+      <FrameCorners tint={ornament} />
       {speaker !== undefined && <View style={[ui.speaker, { backgroundColor: palette.card, borderColor: tint }]}>
-        <Text style={[ui.badge, { color: palette.text }]}>{speaker}</Text>
+        <Text style={[ui.badge, { color: isCrimson ? palette.gold : palette.text }]}>{speaker}</Text>
       </View>}
       {children}
-      {speaker !== undefined && <DialogueIndicator tint={tint} />}
+      {speaker !== undefined && <DialogueIndicator tint={ornament} />}
     </View>
   );
 }

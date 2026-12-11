@@ -29,7 +29,9 @@ function TabButton({ children, onPressIn, onPressOut, accent, ...props }: Compon
         borderBottomColor: palette.keyEdge,
       }, motion.style]}>
         <ButtonShine pressed={selected} />
-        {selected && <View pointerEvents="none" style={ui.tabCursor}><PixelCursor tint={accent} /></View>}
+        {selected && <View pointerEvents="none" style={ui.tabCursor}>
+          <PixelCursor tint={palette === crimsonPalette ? palette.gold : accent} />
+        </View>}
         {children}
       </Animated.View>
     </PlatformPressable>
@@ -64,7 +66,7 @@ function Navigation() {
         headerTitleStyle: ui.heading,
         headerRight: () => <View style={ui.headerAction}>
           {palette === crimsonPalette && <View accessible={false} importantForAccessibility="no-hide-descendants">
-            <Icon name="cut-outline" tint={palette.lilac} size={16} />
+            <Icon name="cut-outline" tint={palette.gold} size={16} />
           </View>}
           {route.name === 'lair' && <View style={ui.row} accessible accessibilityLabel={`${game.coins} Кристаллов`}>
             <Icon name="diamond-outline" tint={color.gold} size={15} />
